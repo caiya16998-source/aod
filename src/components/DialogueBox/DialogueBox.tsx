@@ -34,8 +34,20 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
   const evaluatedChoices = state.evaluatedChoices;
   const hasChoices = evaluatedChoices.length > 0;
   const isLocked = state.isPresentationLocked;
+  const isAnyTestMode = Boolean(
+    state.isEngineTestMode ||
+      state.isSceneTestMode ||
+      state.isCharacterTestMode ||
+      state.isInteractionTestMode ||
+      state.isSystemTestMode,
+  );
   const canAdvance = Boolean(
     !isLocked && node && (isTyping || (node.nextNodeId && !hasChoices && nodeType !== 'chapterEnd')),
+  );
+  const isChapterEndReady = Boolean(!isLocked && !isTyping && node && nodeType === 'chapterEnd' && !isAnyTestMode);
+  const nextChapter = isChapterEndReady ? engine.getNextChapter(state.currentChapterId) : null;
+  const canContinueChapter = Boolean(
+    isChapterEndReady && (!nextChapter || engine.canAdvanceToNextChapter()),
   );
 
   const handlePrimaryClick = () => {
@@ -45,6 +57,18 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
     }
   };
 
+  const handlePrimaryButtonClick = () => {
+    if (isChapterEndReady) {
+      if (nextChapter && canContinueChapter) {
+        void engine.advanceToNextChapter();
+      } else if (!nextChapter) {
+        engine.navigateTo('chapter-select');
+      }
+      return;
+    }
+    handlePrimaryClick();
+  };
+
   const advanceLabel = isLocked
     ? (state.presentationLockReason ?? '演出中')
     : isTyping
@@ -52,7 +76,11 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
       : hasChoices
         ? '请选择'
         : nodeType === 'chapterEnd'
-          ? '本节已结束'
+          ? isAnyTestMode
+            ? '本节已结束'
+            : nextChapter
+              ? `进入第${nextChapter.chapterNumber}章：《${nextChapter.title}》`
+              : '第一部《末日方舟》完 · 返回章节目录'
           : node?.nextNodeId
             ? '下一句'
             : '节点末尾';
@@ -230,12 +258,14 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
 
               <button
                 type="button"
-                onClick={handlePrimaryClick}
-                disabled={!canAdvance}
+                onClick={handlePrimaryButtonClick}
+                disabled={!canAdvance && !canContinueChapter}
                 className="ark-btn ark-btn-primary min-h-[30px] px-3 py-0.5 text-xs"
               >
                 <span>{advanceLabel}</span>
-                {canAdvance && <ChevronRight className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />}
+                {(canAdvance || canContinueChapter) && (
+                  <ChevronRight className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />
+                )}
               </button>
             </div>
           </div>

@@ -301,6 +301,7 @@ export class StoryEngine {
 
     const fromId = current.nodeId;
     const toId = current.nextNodeId;
+    this.eventBus.emit('AUDIO_VOICE_STOP', { onlyIfInterruptible: true });
     this.eventBus.emit('DIALOGUE_ADVANCE', {
       fromNodeId: fromId,
       toNodeId: toId,
@@ -340,7 +341,7 @@ export class StoryEngine {
       return { option: chosen, nextNode: null, errorMessage: this.lastError };
     }
 
-    this.choiceManager.recordChoice(current.nodeId, chosen);
+    this.choiceManager.recordChoice(current.nodeId, chosen, current.chapterId);
 
     if (chosen.setFlags) {
       Object.assign(this.pendingFlags, chosen.setFlags);
@@ -360,10 +361,17 @@ export class StoryEngine {
       }
     }
 
+    if (chosen.discoverClueIds) {
+      for (const clueId of chosen.discoverClueIds) {
+        this.eventBus.emit('CLUE_DISCOVER_REQUEST', { clueId, source: 'choice' });
+      }
+    }
+
     if (chosen.actions) {
       this.executeActions(chosen.actions);
     }
 
+    this.eventBus.emit('AUDIO_VOICE_STOP', { onlyIfInterruptible: true });
     this.eventBus.emit('DIALOGUE_ADVANCE', {
       fromNodeId: current.nodeId,
       toNodeId: chosen.nextNodeId,
@@ -375,6 +383,10 @@ export class StoryEngine {
       flags: { ...ctx.flags, ...this.pendingFlags },
       choiceHistory: this.choiceManager.getHistory(),
       unlockedArchives: new Set([...ctx.unlockedArchives, ...(chosen.unlockArchiveIds ?? [])]),
+      discoveredClues: new Set([
+        ...(ctx.discoveredClues ?? []),
+        ...(chosen.discoverClueIds ?? []),
+      ]),
     };
 
     const nextNode = this.jumpToNode(chosen.nextNodeId, {
@@ -434,15 +446,50 @@ export class StoryEngine {
       this.eventBus.emit('ARCHIVE_UNLOCK', { archiveId, source: 'story' });
     }
 
-    // 音频事件
+    // 线索发现事件
+    if (node.discoverClueIds && node.discoverClueIds.length > 0) {
+      for (const clueId of node.discoverClueIds) {
+        this.eventBus.emit('CLUE_DISCOVER_REQUEST', { clueId, source: 'dialogue' });
+      }
+    }
+
+    // 音频事件（精准传递通道、渐入/渐出时间与临时覆盖，绝不硬编码覆盖非 BGM 轨道）
     if (node.audioEvents) {
       for (const evt of node.audioEvents) {
         if (evt.action === 'play' || evt.action === 'fade_in') {
-          this.eventBus.emit('AUDIO_PLAY', { audioId: evt.audioId });
+          this.eventBus.emit('AUDIO_PLAY', {
+            audioId: evt.audioId,
+            channel: evt.channel,
+            fadeInMs: evt.action === 'fade_in' ? (evt.fadeMs ?? 800) : evt.fadeMs,
+            temporaryOverride: evt.temporaryOverride,
+            volume: evt.volume,
+          });
         } else {
-          this.eventBus.emit('AUDIO_STOP', { channel: 'bgm' });
+          this.eventBus.emit('AUDIO_STOP', {
+            channel: evt.channel ?? 'bgm',
+            audioId: evt.audioId,
+            fadeOutMs: evt.action === 'fade_out' ? (evt.fadeMs ?? 600) : (evt.fadeMs ?? 0),
+          });
         }
       }
+    }
+
+    if (node.audioCueIds && node.audioCueIds.length > 0) {
+      for (const cueId of node.audioCueIds) {
+        this.eventBus.emit('AUDIO_PLAY', { audioId: cueId });
+      }
+    }
+
+    // 可选人物语音预留（仅在首次推进时触发，读档恢复绝不回放历史语音）
+    if (node.voice) {
+      this.eventBus.emit('AUDIO_VOICE_PLAY', {
+        voiceId: node.voice.voiceId,
+        characterId: node.voice.characterId,
+        audioId: node.voice.audioId,
+        nodeId: node.nodeId,
+        subtitleText: node.voice.subtitleText,
+        interruptible: node.voice.interruptible ?? true,
+      });
     }
 
     // 节点自定义动作列表
@@ -570,15 +617,33 @@ export class StoryEngine {
         case 'hotspot_disable':
           this.eventBus.emit('HOTSPOT_DISABLE', { hotspotIds: action.hotspotIds });
           break;
+        case 'hotspot_show':
+          this.eventBus.emit('HOTSPOT_SHOW', { hotspotIds: action.hotspotIds });
+          break;
+        case 'hotspot_hide':
+          this.eventBus.emit('HOTSPOT_HIDE', { hotspotIds: action.hotspotIds });
+          break;
         case 'audio_play':
-          this.eventBus.emit('AUDIO_PLAY', { audioId: action.audioId });
+          this.eventBus.emit('AUDIO_PLAY', {
+            audioId: action.audioId,
+            channel: action.channel,
+            fadeInMs: action.fadeInMs,
+            temporaryOverride: action.temporaryOverride,
+          });
           break;
         case 'audio_stop':
-          this.eventBus.emit('AUDIO_STOP', { channel: action.channel });
+          this.eventBus.emit('AUDIO_STOP', {
+            channel: action.channel,
+            audioId: action.audioId,
+            fadeOutMs: action.fadeOutMs,
+          });
           break;
         case 'archive_unlock':
           this.eventBus.emit('archive:unlocked', { archiveId: action.archiveId });
           this.eventBus.emit('ARCHIVE_UNLOCK', { archiveId: action.archiveId, source: 'story' });
+          break;
+        case 'clue_discover':
+          this.eventBus.emit('CLUE_DISCOVER_REQUEST', { clueId: action.clueId, source: 'story' });
           break;
         case 'set_flag':
           this.pendingFlags[action.key] = action.value;

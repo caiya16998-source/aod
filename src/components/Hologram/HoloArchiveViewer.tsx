@@ -14,12 +14,16 @@ const CATEGORY_LABEL: Record<ArchiveEntry['category'], string> = {
   character: '人物档案',
   technology: '科技档案',
   exploration: '探索资料',
+  civilization: '文明档案',
+  history: '历史档案',
+  clue: '线索汇总',
   chronicle: '纪年档案',
 };
 
 /**
- * 全息资料检视器（可复用组件）：
- * 统一展示文字资料、人物信息、科技条目及经由 ResourceManager 解析的图片/影像占位框架。
+ * 全息资料检视器（可复用组件 · 第06阶段增强）：
+ * - 覆盖全部分类（人物/科技/探索/文明/历史/线索/纪年）。
+ * - 清晰区分原著核对正文（fullContent）与游戏原创补充设定标注，支持关联线索发现状态与关联角色/科技。
  */
 export function HoloArchiveViewer({ entry, unlocked, engine, onClose }: HoloArchiveViewerProps) {
   if (!entry) return null;
@@ -27,6 +31,8 @@ export function HoloArchiveViewer({ entry, unlocked, engine, onClose }: HoloArch
   const visual = entry.visualResourceId
     ? engine.resourceManager.resolveOrPlaceholder(entry.visualResourceId)
     : null;
+  const canonLabel =
+    entry.canonSource === 'original_supplement' ? '游戏原创补充设定' : '原著核对设定';
 
   return (
     <HoloModal
@@ -39,44 +45,73 @@ export function HoloArchiveViewer({ entry, unlocked, engine, onClose }: HoloArch
       maxWidthClass="max-w-2xl"
     >
       <div className="space-y-4">
-        {/* 统一影像/立绘占位预览区 */}
+        {/* 统一影像/立绘预览区 */}
         <div
-          className="flex aspect-video w-full flex-col items-center justify-center p-6 text-center"
+          className="flex min-h-[200px] w-full flex-col items-center justify-center p-5 text-center"
           style={{
             backgroundColor: 'var(--ark-bg-obsidian)',
             border: '1px solid var(--ark-border-hairline)',
           }}
         >
-          <span
-            className="text-[11px] font-mono-tabular uppercase tracking-widest"
-            style={{ color: 'var(--ark-accent-ice)' }}
-          >
-            {visual ? visual.resourceId : `${entry.archiveId} · MEDIA SLOT`}
-          </span>
-          <p className="mt-2 text-sm font-medium" style={{ color: 'var(--ark-text-primary)' }}>
-            {unlocked
-              ? visual?.placeholderLabel ?? `${entry.title} · 全息影像占位`
-              : '资料尚未解锁，影像通道保持静默'}
-          </p>
-          <div className="mt-3">
-            <StatusIndicator
-              status={visual?.available ? 'normal' : 'missing'}
-              label={visual?.available ? '正式视觉资源已载入' : '正式图片 / 影像资源待后续阶段接入'}
-              compact
-            />
-          </div>
+          {unlocked && visual?.available && visual.expectedPath ? (
+            <div className="flex flex-col items-center gap-3">
+              <img
+                src={visual.expectedPath}
+                alt={entry.title}
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="max-h-60 w-auto object-contain select-none"
+              />
+              <StatusIndicator status="normal" label="正式视觉资源已载入" compact />
+            </div>
+          ) : (
+            <>
+              <span
+                className="text-[11px] font-mono-tabular tracking-widest"
+                style={{ color: 'var(--ark-accent-ice)' }}
+              >
+                {visual ? visual.resourceId : `${entry.archiveId} · 影像参考位`}
+              </span>
+              <p className="mt-2 text-sm font-medium" style={{ color: 'var(--ark-text-primary)' }}>
+                {unlocked
+                  ? visual?.placeholderLabel ?? `${entry.title} · 全息影像占位`
+                  : '资料尚未解锁，影像通道保持静默'}
+              </p>
+              <div className="mt-3">
+                <StatusIndicator
+                  status={visual?.available ? 'normal' : 'missing'}
+                  label={visual?.available ? '正式视觉资源已载入' : '立绘/场景图像占位兼容中'}
+                  compact
+                />
+              </div>
+            </>
+          )}
         </div>
 
         {/* 文字档案正文区 */}
         <div className="ark-panel p-4">
-          <div className="text-xs font-mono-tabular" style={{ color: 'var(--ark-accent-ice)' }}>
-            {unlocked ? entry.subtitle : `解锁来源：推进 ${entry.relatedChapterId} 或探索关联热点`}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tabular">
+            <span style={{ color: 'var(--ark-accent-ice)' }}>
+              {unlocked
+                ? entry.subtitle
+                : entry.unlockSourceHint ?? `解锁来源：推进 ${entry.relatedChapterId} 或探索关联热点`}
+            </span>
+            {unlocked && (
+              <span style={{ color: 'var(--ark-text-muted)' }}>
+                {canonLabel}
+                {entry.canonChapterRef ? ` / ${entry.canonChapterRef}` : ''}
+              </span>
+            )}
           </div>
-          <p className="mt-2.5 text-sm leading-relaxed" style={{ color: 'var(--ark-text-primary)' }}>
+
+          <div
+            className="mt-3 space-y-2.5 whitespace-pre-line text-sm leading-relaxed"
+            style={{ color: 'var(--ark-text-primary)' }}
+          >
             {unlocked
-              ? entry.summary
+              ? entry.fullContent ?? entry.summary
               : '该档案已在 ArchiveManager 注册。为严格保护原著叙事节奏，未解锁条目的详细内容不会提前泄露。'}
-          </p>
+          </div>
 
           {unlocked && entry.relatedCharacterIds && entry.relatedCharacterIds.length > 0 && (
             <div
@@ -86,8 +121,50 @@ export function HoloArchiveViewer({ entry, unlocked, engine, onClose }: HoloArch
                 color: 'var(--ark-text-secondary)',
               }}
             >
-              <span style={{ color: 'var(--ark-text-muted)' }}>关联角色 ID：</span>
-              <span>{entry.relatedCharacterIds.join(' / ')}</span>
+              <span style={{ color: 'var(--ark-text-muted)' }}>关联人物：</span>
+              <span>
+                {entry.relatedCharacterIds
+                  .map((id) => engine.characterManager.getCharacter(id)?.name ?? id)
+                  .join(' · ')}
+              </span>
+            </div>
+          )}
+
+          {unlocked && entry.relatedTechnologies && entry.relatedTechnologies.length > 0 && (
+            <div
+              className="mt-2 flex flex-wrap items-center gap-x-2 text-xs font-mono-tabular"
+              style={{ color: 'var(--ark-text-secondary)' }}
+            >
+              <span style={{ color: 'var(--ark-text-muted)' }}>相关科技：</span>
+              <span>{entry.relatedTechnologies.join(' · ')}</span>
+            </div>
+          )}
+
+          {unlocked && entry.relatedClueIds && entry.relatedClueIds.length > 0 && (
+            <div
+              className="mt-2 flex flex-col gap-1 pt-2 text-xs"
+              style={{ borderTop: '1px solid rgba(148, 163, 184, 0.14)' }}
+            >
+              <span className="font-mono-tabular" style={{ color: 'var(--ark-text-muted)' }}>
+                关联探索线索：
+              </span>
+              {entry.relatedClueIds.map((clueId) => {
+                const clue = engine.clueManager.getClue(clueId);
+                const discovered = engine.clueManager.isDiscovered(clueId);
+                return (
+                  <div
+                    key={clueId}
+                    className="flex flex-wrap items-center justify-between gap-2 font-mono-tabular"
+                  >
+                    <span style={{ color: discovered ? 'var(--ark-text-primary)' : 'var(--ark-text-muted)' }}>
+                      {clue ? clue.title : clueId}
+                    </span>
+                    <span style={{ color: discovered ? 'var(--ark-accent-ice)' : 'var(--ark-text-muted)' }}>
+                      {discovered ? '已发现' : '未发现'}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

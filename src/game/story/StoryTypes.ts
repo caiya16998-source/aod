@@ -1,3 +1,4 @@
+import type { AudioChannel } from '../audio/AudioTypes';
 import type {
   CharacterEasing,
   CharacterEnterDirection,
@@ -10,7 +11,13 @@ import type { TransitionType } from '../scene/SceneTypes';
 export type ConditionOperator = 'eq' | 'neq' | 'has' | 'not_has' | 'gte' | 'lte';
 
 export interface StoryCondition {
-  type: 'flag' | 'chapter_completed' | 'hotspot_explored' | 'choice_made' | 'archive_unlocked';
+  type:
+    | 'flag'
+    | 'chapter_completed'
+    | 'hotspot_explored'
+    | 'choice_made'
+    | 'archive_unlocked'
+    | 'clue_discovered';
   key: string;
   operator?: ConditionOperator;
   value?: string | number | boolean;
@@ -138,14 +145,31 @@ export type StoryAction =
   | {
       type: 'audio_play';
       audioId: string;
+      channel?: AudioChannel;
+      fadeInMs?: number;
+      temporaryOverride?: boolean;
     }
   | {
       type: 'audio_stop';
-      channel: 'bgm' | 'ambient';
+      channel: AudioChannel | 'all';
+      audioId?: string;
+      fadeOutMs?: number;
     }
   | {
       type: 'archive_unlock';
       archiveId: string;
+    }
+  | {
+      type: 'clue_discover';
+      clueId: string;
+    }
+  | {
+      type: 'hotspot_show';
+      hotspotIds: string[];
+    }
+  | {
+      type: 'hotspot_hide';
+      hotspotIds: string[];
     }
   | {
       type: 'set_flag';
@@ -164,6 +188,18 @@ export type StoryAction =
 export interface StoryAudioEvent {
   audioId: string;
   action: 'play' | 'stop' | 'fade_in' | 'fade_out';
+  channel?: AudioChannel;
+  fadeMs?: number;
+  temporaryOverride?: boolean;
+  volume?: number;
+}
+
+export interface StoryVoiceCue {
+  voiceId: string;
+  characterId: string;
+  audioId?: string;
+  subtitleText?: string;
+  interruptible?: boolean;
 }
 
 export interface ChoiceOption {
@@ -176,6 +212,7 @@ export interface ChoiceOption {
   recordChoice?: boolean;
   setFlags?: Record<string, string | number | boolean>;
   unlockArchiveIds?: string[];
+  discoverClueIds?: string[];
   /** 不满足条件时是隐藏（默认 true）还是置灰显示 */
   hideWhenUnavailable?: boolean;
   disabledDisplayText?: string;
@@ -215,7 +252,10 @@ export interface DialogueNode {
   shotId?: string;
   audioEvents?: StoryAudioEvent[];
   audioCueIds?: string[];
+  /** 可选人物语音预留字段（严格绑定 characterId；缺文件静默降级，读档恢复绝不回放） */
+  voice?: StoryVoiceCue;
   unlockArchiveIds: string[];
+  discoverClueIds?: string[];
   /** 特殊确认事件时自动播放暂停 */
   requiresConfirmation?: boolean;
   /** 进入本节点时是否等待关联场景加载完成后再解锁剧情推进 */
@@ -232,6 +272,10 @@ export interface DialogueNode {
   isSceneTest?: boolean;
   /** 明确区分第05阶段 CHARACTER_TEST 人物演出测试节点 */
   isCharacterTest?: boolean;
+  /** 明确区分第06阶段 INTERACTION_TEST 场景交互与档案测试节点 */
+  isInteractionTest?: boolean;
+  /** 明确区分第07阶段 SYSTEM_TEST 存档与音频测试节点 */
+  isSystemTest?: boolean;
 }
 
 export type StoryNode = DialogueNode;

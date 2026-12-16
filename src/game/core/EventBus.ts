@@ -1,3 +1,5 @@
+import type { ArchiveUnlockSource } from '../archive/ArchiveTypes';
+import type { AudioChannel, AudioRuntimeSnapshot, VoiceCueRequest } from '../audio/AudioTypes';
 import type {
   CharacterEasing,
   CharacterEnterDirection,
@@ -6,14 +8,21 @@ import type {
   CustomPortraitCoords,
   ExpressionId,
 } from '../character/CharacterTypes';
-import type { HotspotInteractionType, SceneData, ShotData, TransitionType } from '../scene/SceneTypes';
+import type { ClueCategory } from '../exploration/ClueTypes';
+import type {
+  HotspotInteractionType,
+  HotspotVisualState,
+  SceneData,
+  ShotData,
+  TransitionType,
+} from '../scene/SceneTypes';
 import type {
   DialogueNode,
   EvaluatedChoice,
   PortraitSlotPosition,
   StoryNodeType,
 } from '../story/StoryTypes';
-import type { GameSettings, SaveData } from '../storage/StorageTypes';
+import type { AutoSaveStatus, GameSettings, SaveData } from '../storage/StorageTypes';
 import type { ResourceDescriptor } from '../../types';
 
 export interface GameEventMap {
@@ -127,9 +136,30 @@ export interface GameEventMap {
   SHOT_REQUEST: { shotId: string; waitForCompletion?: boolean; instantCut?: boolean };
   HOTSPOT_ENABLE: { hotspotIds: string[] };
   HOTSPOT_DISABLE: { hotspotIds: string[] };
-  AUDIO_PLAY: { audioId: string };
-  AUDIO_STOP: { channel: 'bgm' | 'ambient' };
-  ARCHIVE_UNLOCK: { archiveId: string; source: 'story' | 'choice' | 'hotspot' };
+  HOTSPOT_SHOW: { hotspotIds: string[] };
+  HOTSPOT_HIDE: { hotspotIds: string[] };
+  AUDIO_PLAY: {
+    audioId: string;
+    channel?: AudioChannel;
+    fadeInMs?: number;
+    temporaryOverride?: boolean;
+    volume?: number;
+  };
+  AUDIO_STOP: {
+    channel: AudioChannel | 'all';
+    audioId?: string;
+    fadeOutMs?: number;
+  };
+  AUDIO_VOICE_PLAY: VoiceCueRequest;
+  AUDIO_VOICE_STOP: { onlyIfInterruptible?: boolean };
+  'audio:stateChanged': { audio: AudioRuntimeSnapshot };
+  'autosave:statusChanged': {
+    status: AutoSaveStatus;
+    reason: string | null;
+    at: number | null;
+    error: string | null;
+  };
+  ARCHIVE_UNLOCK: { archiveId: string; source: ArchiveUnlockSource };
   CHAPTER_COMPLETE: { chapterId: string; nodeId: string };
 
   // 第04阶段场景、镜头、转场与热点完成反馈协议
@@ -141,6 +171,31 @@ export interface GameEventMap {
   TRANSITION_COMPLETED: { type: TransitionType; skipped: boolean };
   HOTSPOT_HOVER: { hotspotId: string | null };
   HOTSPOT_TRIGGERED: { hotspotId: string; sceneId: string; interactionType: HotspotInteractionType };
+
+  // 第06阶段场景交互、观察面板、线索发现与档案已读状态事件
+  HOTSPOT_STATE_CHANGED: { hotspotId: string; sceneId: string; visualState: HotspotVisualState };
+  OBSERVATION_OPENED: { hotspotId: string; objectName: string; sceneId: string };
+  OBSERVATION_CLOSED: {
+    hotspotId: string | null;
+    reason: 'close_button' | 'esc' | 'scene_change' | 'skip' | 'engine';
+  };
+  CLUE_DISCOVERED: {
+    clueId: string;
+    title: string;
+    category: ClueCategory;
+    sourceHotspotId?: string | null;
+  };
+  CLUE_READ: { clueId: string };
+  CLUE_DISCOVER_REQUEST: { clueId: string; source?: 'story' | 'choice' | 'dialogue' | 'hotspot' };
+  ARCHIVE_READ: { archiveId: string };
+  EXPLORATION_FEEDBACK: {
+    kind: 'inspect' | 'clue' | 'archive' | 'dialogue' | 'interact' | 'locked';
+    title: string;
+    message: string;
+    hotspotId?: string;
+    archiveId?: string;
+    clueId?: string;
+  };
 }
 
 type EventHandler<T> = (payload: T) => void;

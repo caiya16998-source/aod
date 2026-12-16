@@ -7,34 +7,45 @@ import type {
 /**
  * 辅助工厂：按照《人物立绘资源美术规范》（docs/CHARACTER_ASSET_GUIDELINES.md）
  * 生成统一命名的角色立绘/表情/姿态/头像资源清单。
- * 当前正式美术立绘尚未导入，统一使用 `placeholder://` 协议标记占位来源，绝不将占位图冒充正式立绘。
+ * 将已去背裁切的透明底 WebP 正式立绘按角色、姿态、表情精确映射至 `/assets/portraits/<characterId>/`。
  */
 function buildCharacterManifest(params: {
   characterId: string;
   defaultPose: string;
-  poses: Array<{ poseId: string; stageVariant?: string; width?: number; height?: number; note?: string }>;
+  poses: Array<{
+    poseId: string;
+    stageVariant?: string;
+    width?: number;
+    height?: number;
+    note?: string;
+    defaultFile: string;
+    expressionFiles?: Partial<Record<CharacterExpression, string>>;
+  }>;
   expressions: CharacterExpression[];
   defaultExpression: CharacterExpression;
+  avatarFile: string;
+  thumbnailFile: string;
 }): PortraitAssetEntry[] {
-  const { characterId, defaultPose, poses, expressions, defaultExpression } = params;
+  const { characterId, defaultPose, poses, expressions, defaultExpression, avatarFile, thumbnailFile } = params;
   const entries: PortraitAssetEntry[] = [];
   const primaryDefaultAssetId = `${characterId}_${defaultExpression}_${defaultPose}`;
 
   for (const pose of poses) {
     const w = pose.width ?? 1024;
-    const h = pose.height ?? 1600;
+    const h = pose.height ?? 1536;
     const poseFallbackId = `${characterId}_${defaultExpression}_${pose.poseId}`;
 
     for (const exp of expressions) {
       const assetId = `${characterId}_${exp}_${pose.poseId}`;
       const isDefaultEntry = exp === defaultExpression && pose.poseId === defaultPose;
+      const fileName = pose.expressionFiles?.[exp] ?? pose.defaultFile;
       entries.push({
         assetId,
         characterId,
         expressionId: exp,
         poseId: pose.poseId,
         assetType: isDefaultEntry ? 'default' : pose.poseId === defaultPose ? 'expression' : 'pose',
-        src: `placeholder:///assets/characters/${characterId}/${assetId}.webp`,
+        src: `/assets/portraits/${characterId}/${fileName}`,
         format: 'webp',
         width: w,
         height: h,
@@ -45,13 +56,12 @@ function buildCharacterManifest(params: {
             ? primaryDefaultAssetId
             : poseFallbackId,
         stageVariant: pose.stageVariant,
-        placeholderNote:
-          pose.note ?? `${characterId} · ${pose.poseId} · ${exp} 正式立绘占位（待导入透明 WebP/PNG）`,
+        placeholderNote: pose.note ?? `${characterId} · ${pose.poseId} · ${exp}`,
       });
     }
   }
 
-  // 角色头像与缩略图占位登记
+  // 角色头像（1:1）与档案缩略图（2:3）正式资源登记
   entries.push(
     {
       assetId: `${characterId}_avatar_default`,
@@ -59,13 +69,13 @@ function buildCharacterManifest(params: {
       expressionId: defaultExpression,
       poseId: defaultPose,
       assetType: 'avatar',
-      src: `placeholder:///assets/characters/${characterId}/${characterId}_avatar_default.webp`,
+      src: `/assets/portraits/${characterId}/${avatarFile}`,
       format: 'webp',
       width: 256,
       height: 256,
       hasAlpha: true,
       fallbackAssetId: primaryDefaultAssetId,
-      placeholderNote: `${characterId} 角色头像占位`,
+      placeholderNote: `${characterId} 角色头像`,
     },
     {
       assetId: `${characterId}_thumb_default`,
@@ -73,13 +83,13 @@ function buildCharacterManifest(params: {
       expressionId: defaultExpression,
       poseId: defaultPose,
       assetType: 'thumbnail',
-      src: `placeholder:///assets/characters/${characterId}/${characterId}_thumb_default.webp`,
+      src: `/assets/portraits/${characterId}/${thumbnailFile}`,
       format: 'webp',
       width: 320,
       height: 480,
       hasAlpha: true,
       fallbackAssetId: primaryDefaultAssetId,
-      placeholderNote: `${characterId} 档案缩略图占位`,
+      placeholderNote: `${characterId} 档案缩略图`,
     },
   );
 
@@ -97,10 +107,54 @@ export const PART1_CHARACTERS: CharacterData[] = [
       characterId: 'CH_LUHENG',
       defaultPose: 'chanyi_default',
       defaultExpression: 'calm',
+      avatarFile: 'CH_LUHENG_avatar.webp',
+      thumbnailFile: 'CH_LUHENG_thumbnail.webp',
       poses: [
-        { poseId: 'chanyi_default', stageVariant: '重生船长蝉衣' },
-        { poseId: 'pre_rebirth', stageVariant: '坠江前三十五岁' },
-        { poseId: 'pacific_casual', stageVariant: '太平洋常服' },
+        {
+          poseId: 'chanyi_default',
+          stageVariant: '重生船长蝉衣',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_LUHENG_calm_chanyi_default.webp',
+          expressionFiles: {
+            calm: 'CH_LUHENG_calm_chanyi_default.webp',
+            neutral: 'CH_LUHENG_calm_chanyi_default.webp',
+            gentle: 'CH_LUHENG_calm_chanyi_default.webp',
+            serious: 'CH_LUHENG_serious_chanyi_default.webp',
+            tired: 'CH_LUHENG_serious_chanyi_default.webp',
+            worried: 'CH_LUHENG_worried_chanyi_default.webp',
+            melancholy: 'CH_LUHENG_worried_chanyi_default.webp',
+            thoughtful: 'CH_LUHENG_thoughtful_chanyi_default.webp',
+            smile: 'CH_LUHENG_smile_chanyi_default.webp',
+            surprised: 'CH_LUHENG_smile_chanyi_default.webp',
+          },
+        },
+        {
+          poseId: 'pre_rebirth',
+          stageVariant: '坠江前三十五岁',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_LUHENG_calm_pre_rebirth.webp',
+          expressionFiles: {
+            calm: 'CH_LUHENG_calm_pre_rebirth.webp',
+            neutral: 'CH_LUHENG_calm_pre_rebirth.webp',
+            serious: 'CH_LUHENG_calm_pre_rebirth.webp',
+            worried: 'CH_LUHENG_calm_pre_rebirth.webp',
+            tired: 'CH_LUHENG_tired_pre_rebirth.webp',
+            melancholy: 'CH_LUHENG_tired_pre_rebirth.webp',
+            thoughtful: 'CH_LUHENG_tired_pre_rebirth.webp',
+            gentle: 'CH_LUHENG_gentle_pre_rebirth.webp',
+            smile: 'CH_LUHENG_gentle_pre_rebirth.webp',
+            surprised: 'CH_LUHENG_gentle_pre_rebirth.webp',
+          },
+        },
+        {
+          poseId: 'pacific_casual',
+          stageVariant: '太平洋常服',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_LUHENG_calm_pacific_casual.webp',
+        },
       ],
       expressions: [
         'neutral',
@@ -145,7 +199,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
       'surprised',
     ],
     availablePoses: ['chanyi_default', 'pre_rebirth', 'pacific_casual'],
-    assetStatus: 'placeholder',
+    assetStatus: 'ready',
     metadata: {
       silhouetteKind: 'adult_male',
       accentColor: '#7cc8f8',
@@ -176,9 +230,37 @@ export const PART1_CHARACTERS: CharacterData[] = [
       characterId: 'CH_LUMO',
       defaultPose: 'chanyi_minimal',
       defaultExpression: 'neutral',
+      avatarFile: 'CH_LUMO_avatar.webp',
+      thumbnailFile: 'CH_LUMO_thumbnail.webp',
       poses: [
-        { poseId: 'chanyi_minimal', stageVariant: '极简白衣' },
-        { poseId: 'neural_pilot', stageVariant: '神经链路驾驶态' },
+        {
+          poseId: 'chanyi_minimal',
+          stageVariant: '极简白衣',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_LUMO_neutral_chanyi_minimal.webp',
+          expressionFiles: {
+            neutral: 'CH_LUMO_neutral_chanyi_minimal.webp',
+            calm: 'CH_LUMO_neutral_chanyi_minimal.webp',
+            serious: 'CH_LUMO_neutral_chanyi_minimal.webp',
+            thoughtful: 'CH_LUMO_thoughtful_chanyi_minimal.webp',
+            focused: 'CH_LUMO_thoughtful_chanyi_minimal.webp',
+          },
+        },
+        {
+          poseId: 'neural_pilot',
+          stageVariant: '神经链路驾驶态',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_LUMO_focused_neural_pilot.webp',
+          expressionFiles: {
+            focused: 'CH_LUMO_focused_neural_pilot.webp',
+            neutral: 'CH_LUMO_focused_neural_pilot.webp',
+            calm: 'CH_LUMO_focused_neural_pilot.webp',
+            thoughtful: 'CH_LUMO_focused_neural_pilot.webp',
+            serious: 'CH_LUMO_serious_neural_pilot.webp',
+          },
+        },
       ],
       expressions: ['neutral', 'calm', 'serious', 'focused', 'thoughtful'],
     }),
@@ -198,7 +280,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultScale: 0.99,
     availableExpressions: ['neutral', 'calm', 'serious', 'focused', 'thoughtful'],
     availablePoses: ['chanyi_minimal', 'neural_pilot'],
-    assetStatus: 'placeholder',
+    assetStatus: 'ready',
     metadata: {
       silhouetteKind: 'adult_male',
       accentColor: '#94a3b8',
@@ -230,9 +312,33 @@ export const PART1_CHARACTERS: CharacterData[] = [
       characterId: 'CH_NIANZHOU',
       defaultPose: 'trench_wine_red',
       defaultExpression: 'calm',
+      avatarFile: 'CH_NIANZHOU_avatar.webp',
+      thumbnailFile: 'CH_NIANZHOU_thumbnail.webp',
       poses: [
-        { poseId: 'trench_wine_red', stageVariant: '酒红风衣人形终端' },
-        { poseId: 'pacific_summer', stageVariant: '太平洋海面常服' },
+        {
+          poseId: 'trench_wine_red',
+          stageVariant: '酒红风衣人形终端',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_NIANZHOU_gentle_trench_wine_red.webp',
+          expressionFiles: {
+            gentle: 'CH_NIANZHOU_gentle_trench_wine_red.webp',
+            calm: 'CH_NIANZHOU_gentle_trench_wine_red.webp',
+            neutral: 'CH_NIANZHOU_gentle_trench_wine_red.webp',
+            smile: 'CH_NIANZHOU_gentle_trench_wine_red.webp',
+            serious: 'CH_NIANZHOU_serious_trench_wine_red.webp',
+            thoughtful: 'CH_NIANZHOU_serious_trench_wine_red.webp',
+            curious: 'CH_NIANZHOU_curious_trench_wine_red.webp',
+            surprised: 'CH_NIANZHOU_curious_trench_wine_red.webp',
+          },
+        },
+        {
+          poseId: 'pacific_summer',
+          stageVariant: '太平洋海面常服',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_NIANZHOU_smile_pacific_summer.webp',
+        },
       ],
       expressions: [
         'neutral',
@@ -271,7 +377,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
       'surprised',
     ],
     availablePoses: ['trench_wine_red', 'pacific_summer'],
-    assetStatus: 'placeholder',
+    assetStatus: 'ready',
     metadata: {
       silhouetteKind: 'adult_female',
       accentColor: '#c08497',
@@ -302,9 +408,33 @@ export const PART1_CHARACTERS: CharacterData[] = [
       characterId: 'CH_LUHAO',
       defaultPose: 'chanyi_youth',
       defaultExpression: 'curious',
+      avatarFile: 'CH_LUHAO_avatar.webp',
+      thumbnailFile: 'CH_LUHAO_thumbnail.webp',
       poses: [
-        { poseId: 'chanyi_youth', stageVariant: '十二三岁少年蝉衣' },
-        { poseId: 'swim_casual', stageVariant: '太平洋海面泳装常服' },
+        {
+          poseId: 'chanyi_youth',
+          stageVariant: '十二三岁少年蝉衣',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_LUHAO_curious_chanyi_youth.webp',
+          expressionFiles: {
+            curious: 'CH_LUHAO_curious_chanyi_youth.webp',
+            neutral: 'CH_LUHAO_curious_chanyi_youth.webp',
+            confused: 'CH_LUHAO_curious_chanyi_youth.webp',
+            excited: 'CH_LUHAO_excited_chanyi_youth.webp',
+            happy: 'CH_LUHAO_excited_chanyi_youth.webp',
+            smile: 'CH_LUHAO_excited_chanyi_youth.webp',
+            surprised: 'CH_LUHAO_excited_chanyi_youth.webp',
+            serious: 'CH_LUHAO_serious_chanyi_youth.webp',
+          },
+        },
+        {
+          poseId: 'swim_casual',
+          stageVariant: '太平洋海面泳装常服',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_LUHAO_happy_swim_casual.webp',
+        },
       ],
       expressions: [
         'neutral',
@@ -343,7 +473,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
       'confused',
     ],
     availablePoses: ['chanyi_youth', 'swim_casual'],
-    assetStatus: 'placeholder',
+    assetStatus: 'ready',
     metadata: {
       silhouetteKind: 'youth',
       accentColor: '#38bdf8',
@@ -374,9 +504,43 @@ export const PART1_CHARACTERS: CharacterData[] = [
       characterId: 'CH_SHENHUI',
       defaultPose: 'home_daily',
       defaultExpression: 'gentle',
+      avatarFile: 'CH_SHENHUI_avatar.webp',
+      thumbnailFile: 'CH_SHENHUI_thumbnail.webp',
       poses: [
-        { poseId: 'home_daily', stageVariant: '第一章居家日常' },
-        { poseId: 'five_years_later', stageVariant: '第四章五年后' },
+        {
+          poseId: 'home_daily',
+          stageVariant: '第一章居家日常',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_SHENHUI_gentle_home_daily.webp',
+          expressionFiles: {
+            gentle: 'CH_SHENHUI_gentle_home_daily.webp',
+            neutral: 'CH_SHENHUI_gentle_home_daily.webp',
+            smile: 'CH_SHENHUI_gentle_home_daily.webp',
+            worried: 'CH_SHENHUI_worried_home_daily.webp',
+            sad: 'CH_SHENHUI_worried_home_daily.webp',
+            tired: 'CH_SHENHUI_worried_home_daily.webp',
+            melancholy: 'CH_SHENHUI_worried_home_daily.webp',
+            serious: 'CH_SHENHUI_worried_home_daily.webp',
+          },
+        },
+        {
+          poseId: 'five_years_later',
+          stageVariant: '第四章五年后',
+          width: 1024,
+          height: 1536,
+          defaultFile: 'CH_SHENHUI_gentle_five_years_later.webp',
+          expressionFiles: {
+            gentle: 'CH_SHENHUI_gentle_five_years_later.webp',
+            neutral: 'CH_SHENHUI_gentle_five_years_later.webp',
+            smile: 'CH_SHENHUI_gentle_five_years_later.webp',
+            serious: 'CH_SHENHUI_gentle_five_years_later.webp',
+            tired: 'CH_SHENHUI_tired_five_years_later.webp',
+            worried: 'CH_SHENHUI_tired_five_years_later.webp',
+            sad: 'CH_SHENHUI_tired_five_years_later.webp',
+            melancholy: 'CH_SHENHUI_tired_five_years_later.webp',
+          },
+        },
       ],
       expressions: ['neutral', 'gentle', 'smile', 'worried', 'sad', 'tired', 'melancholy', 'serious'],
     }),
@@ -396,7 +560,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultScale: 0.97,
     availableExpressions: ['neutral', 'gentle', 'smile', 'worried', 'sad', 'tired', 'melancholy', 'serious'],
     availablePoses: ['home_daily', 'five_years_later'],
-    assetStatus: 'placeholder',
+    assetStatus: 'ready',
     metadata: {
       silhouetteKind: 'adult_female',
       accentColor: '#d4a373',
@@ -426,27 +590,43 @@ export const PART1_CHARACTERS: CharacterData[] = [
       characterId: 'CH_LUYU',
       defaultPose: 'age_5',
       defaultExpression: 'curious',
+      avatarFile: 'CH_LUYU_avatar.webp',
+      thumbnailFile: 'CH_LUYU_thumbnail.webp',
       poses: [
         {
           poseId: 'age_5',
           stageVariant: '五岁阶段（第一章）',
           width: 860,
           height: 1320,
-          note: '陆羽五岁幼童形态占位（与十岁形态严格隔离）',
+          defaultFile: 'CH_LUYU_curious_age_5.webp',
+          note: '陆羽五岁幼童形态（与十岁形态严格隔离）',
         },
         {
           poseId: 'age_5_toy_ship',
           stageVariant: '五岁阶段 · 手持白色玩具邮轮',
           width: 860,
           height: 1320,
-          note: '陆羽五岁持玩具邮轮特殊姿态占位',
+          defaultFile: 'CH_LUYU_curious_age_5_toy_ship.webp',
+          note: '陆羽五岁持玩具邮轮特殊姿态',
         },
         {
           poseId: 'age_10',
           stageVariant: '十岁阶段（第三/四章）',
           width: 920,
           height: 1460,
-          note: '陆羽十岁少年形态占位（与五岁形态严格隔离）',
+          defaultFile: 'CH_LUYU_calm_age_10.webp',
+          expressionFiles: {
+            calm: 'CH_LUYU_calm_age_10.webp',
+            neutral: 'CH_LUYU_calm_age_10.webp',
+            curious: 'CH_LUYU_calm_age_10.webp',
+            happy: 'CH_LUYU_calm_age_10.webp',
+            smile: 'CH_LUYU_calm_age_10.webp',
+            excited: 'CH_LUYU_calm_age_10.webp',
+            thoughtful: 'CH_LUYU_thoughtful_age_10.webp',
+            worried: 'CH_LUYU_thoughtful_age_10.webp',
+            sad: 'CH_LUYU_thoughtful_age_10.webp',
+          },
+          note: '陆羽十岁少年形态（与五岁形态严格隔离）',
         },
       ],
       expressions: ['neutral', 'curious', 'happy', 'smile', 'calm', 'excited', 'worried', 'sad', 'thoughtful'],
@@ -467,7 +647,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultScale: 0.74,
     availableExpressions: ['neutral', 'curious', 'happy', 'smile', 'calm', 'excited', 'worried', 'sad', 'thoughtful'],
     availablePoses: ['age_5', 'age_5_toy_ship', 'age_10'],
-    assetStatus: 'placeholder',
+    assetStatus: 'ready',
     metadata: {
       silhouetteKind: 'child',
       accentColor: '#67e8f9',
@@ -498,27 +678,42 @@ export const PART1_CHARACTERS: CharacterData[] = [
       characterId: 'CH_WANGWANG',
       defaultPose: 'awake_default',
       defaultExpression: 'curious',
+      avatarFile: 'CH_WANGWANG_avatar.webp',
+      thumbnailFile: 'CH_WANGWANG_thumbnail.webp',
       poses: [
         {
           poseId: 'awake_default',
           stageVariant: '白垩纪棘龙科浅水形态 · 站姿',
           width: 1280,
           height: 1600,
-          note: '旺旺非人形态宽画幅立绘占位（支持背帆与尾廓）',
+          defaultFile: 'CH_WANGWANG_curious_awake_default.webp',
+          expressionFiles: {
+            curious: 'CH_WANGWANG_curious_awake_default.webp',
+            neutral: 'CH_WANGWANG_curious_awake_default.webp',
+            surprised: 'CH_WANGWANG_surprised_awake_default.webp',
+            fear: 'CH_WANGWANG_surprised_awake_default.webp',
+            gentle: 'CH_WANGWANG_gentle_awake_default.webp',
+            happy: 'CH_WANGWANG_gentle_awake_default.webp',
+            sad: 'CH_WANGWANG_gentle_awake_default.webp',
+            thoughtful: 'CH_WANGWANG_gentle_awake_default.webp',
+          },
+          note: '旺旺非人形态宽画幅立绘（支持背帆与尾廓）',
         },
         {
           poseId: 'holding_bone_shard',
           stageVariant: '紧握石化骨片姿态',
           width: 1280,
           height: 1600,
-          note: '旺旺紧握石化骨片特殊剧情姿态占位',
+          defaultFile: 'CH_WANGWANG_thoughtful_holding_bone_shard.webp',
+          note: '旺旺紧握石化骨片特殊剧情姿态',
         },
         {
           poseId: 'museum_gaze',
           stageVariant: '博物馆回望白垩纪浅滩',
           width: 1280,
           height: 1600,
-          note: '旺旺博物馆凝视姿态占位',
+          defaultFile: 'CH_WANGWANG_curious_museum_gaze.webp',
+          note: '旺旺博物馆凝视姿态',
         },
       ],
       expressions: ['neutral', 'curious', 'surprised', 'gentle', 'happy', 'fear', 'sad', 'thoughtful'],
@@ -538,7 +733,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultScale: 1.06,
     availableExpressions: ['neutral', 'curious', 'surprised', 'gentle', 'happy', 'fear', 'sad', 'thoughtful'],
     availablePoses: ['awake_default', 'holding_bone_shard', 'museum_gaze'],
-    assetStatus: 'placeholder',
+    assetStatus: 'ready',
     metadata: {
       silhouetteKind: 'saurian',
       accentColor: '#5da99a',

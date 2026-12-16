@@ -1,12 +1,17 @@
 import type { ActivePortraitState } from '../character/CharacterTypes';
 import type { DialogueHistoryEntry } from '../story/StoryTypes';
 
+import type { ArchiveUnlockRecord } from '../archive/ArchiveTypes';
+import type { DiscoveredClueRecord } from '../exploration/ClueTypes';
+
 export type SaveSlotType = 'auto' | 'manual';
 
 export interface ChoiceRecord {
+  chapterId?: string;
   nodeId: string;
   choiceId: string;
   choiceText: string;
+  resultFlags?: Record<string, string | number | boolean>;
   timestamp: number;
 }
 
@@ -36,16 +41,33 @@ export interface SaveData {
   completedChapters?: string[];
   dialogueHistory?: DialogueHistoryEntry[];
   storyRuntimeStatus?: StoryRuntimeStatus;
+  /** 第06阶段扩展字段（旧版 v1/v2 存档通过 migrateSaveData 自动补齐默认值） */
+  triggeredOneTimeHotspots?: string[];
+  completedHotspots?: string[];
+  discoveredClues?: DiscoveredClueRecord[];
+  readClues?: string[];
+  readArchives?: string[];
+  archiveUnlockRecords?: ArchiveUnlockRecord[];
 }
 
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 export type DisplayMode = 'cinematic_16_9' | 'responsive_fill';
+export type AutoSaveStatus = 'idle' | 'scheduled' | 'saving' | 'saved' | 'error';
 
 export interface GameSettings {
   masterVolume: number;
   bgmVolume: number;
   ambientVolume: number;
   sfxVolume: number;
+  voiceVolume: number;
+  uiVolume: number;
+  muted: boolean;
+  bgmEnabled: boolean;
+  ambientEnabled: boolean;
+  sfxEnabled: boolean;
+  voiceEnabled: boolean;
+  uiEnabled: boolean;
+  autoPlayDefault: boolean;
   graphicsQuality: GraphicsQuality;
   displayMode: DisplayMode;
   textSpeed: number; // 字符/秒

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronDown, ChevronUp, Cpu, Crosshair, History, Save, Settings, Users } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Cpu, Crosshair, History, Save, Settings, Users } from 'lucide-react';
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 
@@ -16,6 +16,7 @@ interface GameplayBottomBarProps {
 export function GameplayBottomBar({ engine, state, onOpenLog }: GameplayBottomBarProps) {
   const [pinned, setPinned] = useState(false);
   const hotspotActive = state.settings.showHotspotHints;
+  const totalUnread = state.unreadArchiveCount + state.unreadClueCount;
 
   return (
     <div
@@ -68,6 +69,18 @@ export function GameplayBottomBar({ engine, state, onOpenLog }: GameplayBottomBa
         >
           <Crosshair className="h-3.5 w-3.5" style={{ color: hotspotActive ? 'var(--ark-accent-ice)' : undefined }} />
           <span>场景探索</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => engine.openArchive('clue')}
+          className="ark-btn ark-btn-ghost min-h-[34px] px-2.5 py-1 text-xs"
+        >
+          <BookOpen className="h-3.5 w-3.5" style={{ color: totalUnread > 0 ? 'var(--ark-accent-ice)' : undefined }} />
+          <span>
+            线索与档案
+            {totalUnread > 0 ? ` (${totalUnread})` : ''}
+          </span>
         </button>
 
         <button

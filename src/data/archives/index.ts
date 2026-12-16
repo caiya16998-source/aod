@@ -1,16 +1,27 @@
 import type { ArchiveEntry } from '../../game/archive/ArchiveTypes';
 
+/**
+ * 《末日方舟》第一部剧情档案清单（第01–05阶段已有20条全部保留，第06阶段增量补充细节、分类、关联线索与原著校验标记）。
+ * 注：凡严格引自《末日方舟小说原文》的设定均标注 canonSource: 'novel'；任何仅用于玩家检索归纳的补充表述均显式标明“游戏原创补充设定”。
+ */
 export const PART1_ARCHIVES: ArchiveEntry[] = [
-  // 人物档案
+  // ================= 人物档案（保留原有7条） =================
   {
     archiveId: 'ARC_CHAR_LUHENG',
     category: 'character',
     title: '陆恒',
     subtitle: 'CH_LUHENG · 方舟船长 / 主人格',
     summary: '原三十五岁，患罕见脑部病变，为不拖累家庭于跨江大桥坠江；获方舟耗时五年重塑至二十岁巅峰机能，出任方舟最高指挥权船长。',
+    fullContent:
+      '陆恒原为普通上班族，三十五岁时因颅内病变出现持续两年的失明、呕吐与剧烈头痛。神经外科增强核磁诊断为“晚期恶性肿瘤”，首疗程需六十万且复发率接近百分之百，而家中存款不足三十万。他在餐桌留下最后陪伴后于跨江大桥坠江，被静候江底的方舟接住完整大脑。\n\n耗时五年身体重塑后，陆恒以原本基因为底本重置回二十岁巅峰状态，体内驻留“息壤”纳米系统以维持近乎不死的修复能力。在第七章正式接过方舟最高指挥权，确立“陆恒决定去哪儿，陆默负责抵达，念舟照看全船”的核心分工；第九章在太平洋中心与众人共同升空飞向母舰。',
+    canonSource: 'novel',
+    canonChapterRef: '第1–9章全篇',
     relatedChapterId: 'CH_01',
     relatedCharacterIds: ['CH_LUHENG'],
+    relatedClueIds: ['CLUE_CH01_ANOMALOUS_BRAIN_TISSUE', 'CLUE_CH01_ARK_SEED_PROMISE'],
+    relatedTechnologies: ['蝉衣', '谛听', '息壤'],
     visualResourceId: 'PT_CH_LUHENG_CHANYI',
+    unlockSourceHint: '第一章开篇自动收录',
     defaultUnlocked: true,
   },
   {
@@ -19,9 +30,16 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '陆默',
     subtitle: 'CH_LUMO · 方舟驾驶员 / 理性人格',
     summary: '源自陆恒颅内被医院误诊为肿瘤的更高级脑组织，独立培育苏醒。具备二进制式思考能力，可通过多线管神经链路与一千五百米方舟子舰融为一体。',
+    fullContent:
+      '三十五年来与陆恒等一共八个人格共存于同一具身体中“轮班、开会、投票”。两年前开始高速生长的所谓“脑肿瘤”，实为陆默所在的高阶脑组织受限于人类颅骨。方舟在江底回收大脑后将其单独培育，使其获得独立年轻躯体。\n\n由陆恒命名为“陆默”（沉默的默）。因大脑天然具备“二进制编译器”般的思考结构，全舰唯有他能承受神经驾驶座与一千五百米子舰对接的海量数据流。在第六章全程以第一人称视角苏醒观察世界；第七章起长驻单人神经驾驶室，以四台监测无人机与清淤机器人统筹静默航行。',
+    canonSource: 'novel',
+    canonChapterRef: '第六章《陆默》 · 第七章《方舟·启航》',
     relatedChapterId: 'CH_06',
-    relatedCharacterIds: ['CH_LUMO'],
+    relatedCharacterIds: ['CH_LUMO', 'CH_LUHENG'],
+    relatedClueIds: ['CLUE_CH06_EIGHT_PERSONALITIES', 'CLUE_CH07_BINARY_NEURAL_LINK'],
+    relatedTechnologies: ['方舟子舰神经驾驶室', '蝉衣'],
     visualResourceId: 'PT_CH_LUMO_CHANYI',
+    unlockSourceHint: '探索培育区培养舱或推进第六章解锁',
     defaultUnlocked: true,
   },
   {
@@ -30,9 +48,16 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '念舟',
     subtitle: 'CH_NIANZHOU · 方舟管理者',
     summary: '有效观测地球已达五亿二千二百三十八万六千九百四十一年。第五章打印酒红风衣人形终端，由陆恒命名“念舟”，负责统筹方舟运行与全体乘员。',
+    fullContent:
+      '方舟人工智能原本无固定实体，仅以声波与全息影像协同。第五章中因陆恒感慨“活人需要对面坐着另一个活人”，方舟基于陆恒的记忆与审美参数在打印区耗时一天制造出一具具备完整运动、发声与体温能力的人形躯体——身着酒红色长风衣，黑丝高跟，没有味觉却能借助纳米分解陪陆恒共餐。\n\n陆恒为其取名“念舟”——“思念的念，方舟的舟”。她严格记录情感假设并学习人类说话口吻，在指挥室负责全局调度、医疗监护与全息展陈，并在第九章为旺旺校准语言翻译器与白垩纪浅水泳池。',
+    canonSource: 'novel',
+    canonChapterRef: '第五章《念舟》 · 第七–九章',
     relatedChapterId: 'CH_05',
     relatedCharacterIds: ['CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH05_NIANZHOU_CREATION'],
+    relatedTechnologies: ['人形打印终端', '谛听', '语义翻译器'],
     visualResourceId: 'PT_CH_NIANZHOU_TRENCH',
+    unlockSourceHint: '探索打印区气密舱门或推进第五章解锁',
     defaultUnlocked: true,
   },
   {
@@ -41,9 +66,16 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '陆浩',
     subtitle: 'CH_LUHAO · 童年人格',
     summary: '十二三岁少年形态苏醒的童年人格，对史前生物与深海巨兽抱有炽热好奇，在第八章发现独立冷冻室恐龙人并在第九章促成其解冻。',
+    fullContent:
+      '陆恒童年时期的人格体，曾在其年幼时主掌躯体后沉睡。为确保意识与身体状态一致，方舟为其重塑了十二三岁少年身躯（紧随陆默之后于第八章江底撞击沙脊时苏醒）。\n\n刚醒来便拉着陆恒与念舟钻进桌下躲避“地震”，听闻身处江底潜艇与史前生物后瞬间雀跃起来。卧室依其喜好配备原木家具、太阳能微缩模型及可切换白垩纪/深海沧龙的落地投影窗。在独立冷冻室执着守候三天，最终说服陆恒与陆默批准解冻恐龙人，并自称“哥哥”为对方起名“旺旺”。',
+    canonSource: 'novel',
+    canonChapterRef: '第六章 · 第八章《陆浩》 · 第九章《恐龙人》',
     relatedChapterId: 'CH_08',
-    relatedCharacterIds: ['CH_LUHAO'],
+    relatedCharacterIds: ['CH_LUHAO', 'CH_WANGWANG'],
+    relatedClueIds: ['CLUE_CH06_EIGHT_PERSONALITIES', 'CLUE_CH08_SPINOSAURID_CIVILIZATION'],
     visualResourceId: 'PT_CH_LUHAO_YOUTH',
+    unlockCondition: { type: 'flag', key: 'chapter_completed_CH_07', operator: 'eq', value: true },
+    unlockSourceHint: '完成第七章或推进第八章探索解锁',
     defaultUnlocked: false,
   },
   {
@@ -52,9 +84,15 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '沈慧',
     subtitle: 'CH_SHENHUI · 陆恒之妻',
     summary: '五年间始终在餐桌多摆一副碗筷，独自照顾陆羽长大；最终在清明祭扫后把全家福仔细收进储藏箱底，坚定前行。',
+    fullContent:
+      '陆恒的妻子，性格坚韧温厚。在陆恒失联、民警告知跨江大桥手机信号消失与神经外科晚期诊断后，她只问了一句“没有尸体，对吧？那他就还可能回来。”\n\n此后五年，家里的饭桌上始终多摆一副碗筷。她独自承担家庭重担、照顾公婆与陆羽，回绝外界说亲，常在深夜黑灯独坐。直到五年后十岁的陆羽轻轻塞进一杯温水劝她休息，清明祭扫衣冠冢归来，她亲手取下客厅墙上擦得一尘不染的全家福放进储藏箱底——把思念妥善安放，带着孩子往前生活。',
+    canonSource: 'novel',
+    canonChapterRef: '第一章《最优解》 · 第三章《江底》 · 第四章《家》',
     relatedChapterId: 'CH_01',
-    relatedCharacterIds: ['CH_SHENHUI'],
+    relatedCharacterIds: ['CH_SHENHUI', 'CH_LUHENG', 'CH_LUYU'],
+    relatedClueIds: ['CLUE_CH04_STORED_PHOTO'],
     visualResourceId: 'PT_CH_SHENHUI_HOME',
+    unlockSourceHint: '第一章医院通话或第四章探索解锁',
     defaultUnlocked: true,
   },
   {
@@ -63,9 +101,15 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '陆羽',
     subtitle: 'CH_LUYU · 陆恒之子（五岁 / 十岁）',
     summary: '五岁时为家庭学区房投下关键一票；十岁时沉静独立，牢记父亲留下的“遇到事，先自己想”。',
+    fullContent:
+      '陆恒与沈慧的独子。五岁面临买贷款学区房还是就近入学的家庭争执时，陆恒将决定权交到他手中，陆羽答“我要变得更好。累了睡一觉就不累了，变笨了那可怎么办？”并记住了“遇到事，先自己想清楚了再选”。\n\n父亲离开五年后，十岁的陆羽成长得异常沉稳。在好学校里承受同学议论、孤立和垫底成绩单却从不向母亲抱怨；学会了煎沈慧喜欢的“两面焦”鸡蛋，也用平静的陪伴劝住深夜枯坐客厅的母亲。',
+    canonSource: 'novel',
+    canonChapterRef: '第一章《最优解》 · 第三章《江底》 · 第四章《家》',
     relatedChapterId: 'CH_01',
-    relatedCharacterIds: ['CH_LUYU'],
+    relatedCharacterIds: ['CH_LUYU', 'CH_LUHENG', 'CH_SHENHUI'],
+    relatedClueIds: ['CLUE_CH01_ARK_SEED_PROMISE'],
     visualResourceId: 'PT_CH_LUYU_AGE5',
+    unlockSourceHint: '第一章剧情收录',
     defaultUnlocked: true,
   },
   {
@@ -74,20 +118,33 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '旺旺',
     subtitle: 'CH_WANGWANG · 白垩纪智慧恐龙人',
     summary: '六千多万年前棘龙科浅水智慧族群的最后幸存个体，会制造并使用骨片工具，经陆浩命名“旺旺”后与少年结下深厚伙伴情谊。',
+    fullContent:
+      '归属于蜥形纲、蜥臀目、兽脚亚目、棘龙科，双足长吻、前肢可抓握、背部无巨大帆状结构。在人类化石记录中未有记载，曾于白垩纪浅水海岸形成协作捕鱼与使用语言、骨器工具的智慧族群，后因小行星撞击毁灭，唯独这一与少年体格相仿的个体被方舟单独冷冻保存至今。\n\n原名已无法还原。第九章经陆恒批准解冻后，因叫声类似“汪汪”被陆浩起名“旺旺”，经念舟校准翻译器完成初步跨物种交流。他至今紧扣解冻前留存的石化骨片，在船内水池、历史博物馆与太平洋浮起平台中成为方舟不可或缺的伙伴。',
+    canonSource: 'novel',
+    canonChapterRef: '第八章《陆浩》 · 第九章《恐龙人》',
     relatedChapterId: 'CH_09',
     relatedCharacterIds: ['CH_WANGWANG', 'CH_LUHAO'],
+    relatedClueIds: ['CLUE_CH08_SPINOSAURID_CIVILIZATION', 'CLUE_CH09_FOSSIL_BONE_MEMORY'],
+    relatedTechnologies: ['独立冷冻维生舱', '语义翻译器'],
     visualResourceId: 'PT_CH_WANGWANG_DEFAULT',
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH09_FOSSIL_BONE_MEMORY' },
+    unlockSourceHint: '第九章探索石化骨片或推进恐龙人解冻剧情解锁',
     defaultUnlocked: false,
   },
 
-  // 科技档案
+  // ================= 科技档案（保留原有7条并新增核心仓室） =================
   {
     archiveId: 'ARC_TECH_ARK_CORE',
     category: 'technology',
     title: '方舟',
     subtitle: '跨地质纪元行星观测与生命保存巨构系统',
     summary: '在地球已存在数亿年的高阶文明造物体系，由深空黑色十字架母舰、地壳探针网络与江底科研子舰共同构成；观测地球演化并在毁灭周期中保存生态火种。',
+    fullContent:
+      '并非神话传说，而是高阶外星文明安置在太阳系/地球周边的宏大观测造物。念舟的有效观测记录已持续五亿二千二百三十八万六千九百四十一年，见证过从三叶虫、邓氏鱼、恐龙到人类摩天大楼的漫长演化。\n\n体系遵循能量守恒与信息熵约束，虽能预判宏观毁灭必然降临，却无法精确穷尽微观变数——这也是方舟在江底长期等待合适“适格者”与驾驶员的根本原因。',
+    canonSource: 'novel',
+    canonChapterRef: '第三章《江底》 · 第六章《陆默》 · 第八章《陆浩》',
     relatedChapterId: 'CH_03',
+    relatedClueIds: ['CLUE_CH03_PROBE_BLINDSPOT'],
     defaultUnlocked: true,
   },
   {
@@ -96,7 +153,13 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '蝉衣',
     subtitle: '液态 / 固态自适配贴身战衣',
     summary: '常态为液态贴身存放，一念凝为固态实现保暖、缓冲防护与环境迷彩隐形，可监测身体倦意并挂载多种功能模块。',
+    fullContent:
+      '非人类工艺造就的“第二皮肤”。在无危险状态下可化作一汪温凉的液态静伏于托盘或贴身流动，一念之间收拢凝实为具备防寒保暖、普通冲击防护、环境变色迷彩乃至隐形功能的防护服。\n\n陆恒曾在二楼无护栏边缘质疑坠落风险，念舟答复：自由落体时蝉衣会强制调整姿态保证双脚缓冲着地。同时衣物肩部设有标准挂点，日常用于挂载一主一备两枚“谛听”。',
+    canonSource: 'novel',
+    canonChapterRef: '第二章《神说》 · 第六章《陆默》 · 第七章《方舟·启航》',
     relatedChapterId: 'CH_02',
+    relatedCharacterIds: ['CH_LUHENG', 'CH_LUMO'],
+    relatedClueIds: ['CLUE_CH02_CHANYI_AND_DITING'],
     defaultUnlocked: true,
   },
   {
@@ -105,7 +168,12 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '谛听',
     subtitle: '无旋翼双联悬浮终端（一主一备）',
     summary: '平时贴合于蝉衣双肩，取“谛听万物”之意，承担通讯、立体全息投影、侦测预警与健康指标读取；指挥室配备带工具爪的升级版。',
+    fullContent:
+      '陆恒苏醒后率先注意到的肩部银灰圆盘，取神话神兽“谛听万物”之意。没有任何旋翼或喷口即可绝对平稳地脱离肩部悬浮。\n\n具备实时语音通讯、高精度三维全息立体投影、环境侦测预警以及人体生化监测（曾在第七章自动清除陆恒饮酒后的肝脏烈性毒物）。陆默接入驾驶室时，也是由谛听实时投出人类可读的血压、血氧与心率数据。',
+    canonSource: 'novel',
+    canonChapterRef: '第二章《神说》 · 第七章《方舟·启航》',
     relatedChapterId: 'CH_02',
+    relatedClueIds: ['CLUE_CH02_CHANYI_AND_DITING'],
     defaultUnlocked: true,
   },
   {
@@ -114,7 +182,15 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '息壤',
     subtitle: '生物级活体修复纳米系统',
     summary: '提取自介于植物与动物之间的非地球生命体，在水培仓持续培育，专责修复活体伤口、清除病变细胞并延缓衰老。',
+    fullContent:
+      '方舟本身拥有修补舰体与线路的无机纳米机群，但无法作用于生物活体。陆恒重塑后食用的第一顿餐食中便混入了“息壤”活性成分——提取自一种非地球生物，仅对宿主本人起效。\n\n它如同整体升级换代的活体免疫系统，可迅速愈合创伤、剿灭病毒细菌及癌变组织，使机体衰老极度放缓；但任何修复均严格遵循热力学消耗能量，且无法抵挡足以毁灭大脑的瞬间致死外力。',
+    canonSource: 'novel',
+    canonChapterRef: '第三章《江底》 · 第八章《陆浩》',
     relatedChapterId: 'CH_03',
+    relatedCharacterIds: ['CH_LUHENG'],
+    relatedClueIds: ['CLUE_CH03_XIRANG_IMMUNITY'],
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH03_XIRANG_IMMUNITY' },
+    unlockSourceHint: '第三章探讨修复机制或水培仓档案解锁',
     defaultUnlocked: false,
   },
   {
@@ -123,7 +199,14 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '地壳探针网络',
     subtitle: '地下两公里级观测节点与三千公里根须信道',
     summary: '埋设于地壳数十公里深岩层内，以交织根须构成覆盖绝大部分地球的神经网络并回传数据至母舰；遵循能量守恒且存在观测盲区。',
+    fullContent:
+      '人类最深的钻井亦远不及探针所处的数十公里深岩层，因此数千万年来未曾暴露一枚。每一枚探针长约两公里，如同地下金属山脉，并向四周岩石圈水平生长延伸出约三千公里的“根须”，彼此交叠握手形成传输信道。\n\n探针并非光学眼睛，而是依靠感知物理场变化反向重构画面，故微观家庭影像略显模糊且极度耗能。提升某一局部的分辨率必须抽调能量，其他区域精度便随之下降，且地表至今留有尚未覆盖的盲区。',
+    canonSource: 'novel',
+    canonChapterRef: '第三章《江底》',
     relatedChapterId: 'CH_03',
+    relatedClueIds: ['CLUE_CH03_PROBE_BLINDSPOT'],
+    unlockCondition: { type: 'hotspot_explored', key: 'HS_CH03_PROBE_MAP' },
+    unlockSourceHint: '在第三章调查地下探针全息图解锁',
     defaultUnlocked: false,
   },
   {
@@ -132,7 +215,14 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '方舟子舰',
     subtitle: '全长1500米 · 受控核聚变科研船',
     summary: '长期静默于江底五十米岩泥之下，舰内涵盖培育区、水培仓、能源室、历史博物馆、冷冻室、指挥室与单人神经驾驶室。',
+    fullContent:
+      '念舟向陆默明确披露的舰船参数：全长一千五百米，受控核聚变引擎驱动的深空科研子舰，舰体可沉潜江底亦能脱海升空。舰内极简留白并取消一切冗余护栏，利用光圈力场实现层间升降，主要空间大比例留作保存地球演化史的历史博物馆与冷冻库。\n\n第七章陆默神经接驳后，这艘沉睡江泥千万年的巨舰从河床拔出并引发一次四级局地浅源微震，随后沿江底深水夜行昼伏三个月驶向太平洋。',
+    canonSource: 'novel',
+    canonChapterRef: '第六章《陆默》 · 第七章《方舟·启航》',
     relatedChapterId: 'CH_06',
+    relatedCharacterIds: ['CH_LUMO', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH07_BINARY_NEURAL_LINK'],
+    unlockSourceHint: '推进第六章或调查神经驾驶室解锁',
     defaultUnlocked: false,
   },
   {
@@ -141,18 +231,48 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '黑色十字架母舰',
     subtitle: '深空轨域总观测站与数据中枢',
     summary: '悬停于群星之间缓缓旋转的黑色十字架巨构，所有地下探针的造物源头与数据汇总服务器，亦是第一部结尾方舟子舰升空奔赴的目的地。',
+    fullContent:
+      '矗立于深空群星之间缓缓自转的黑色十字架造物，与江底子舰同源。地球地壳中所有探针均由其制造并投送，收集自海洋、岩浆、战争与物种兴衰的全部宏观数据最终均汇总至此。\n\n念舟曾告知陆默：目前你在子舰的权限尚属初级，待进入黑色十字架母舰并与之成为一体，才是你真正使命的开始。第一部故事即定格在方舟穿云飞向这座黑色十字架的一刻。',
+    canonSource: 'novel',
+    canonChapterRef: '第三章《江底》 · 第七章 · 第九章《恐龙人》',
     relatedChapterId: 'CH_03',
+    relatedClueIds: ['CLUE_CH03_PROBE_BLINDSPOT', 'CLUE_CH09_MOTHERSHIP_ASCENT'],
     defaultUnlocked: true,
   },
+  {
+    archiveId: 'ARC_TECH_HYDROPONIC',
+    category: 'technology',
+    title: '水培仓与能源室（受控核聚变）',
+    subtitle: '第八章 · 舰内生命维系与动力核心',
+    summary: '水培仓在立体循环架中持续培育“息壤”所需原始植物-动物中间态生物；能源室中央悬浮着一颗经压暗观测的受控核聚变微型太阳。',
+    fullContent:
+      '第八章陆恒与念舟带陆浩参观方舟内部的两大核心技术舱室：\n1. 水培仓：弥漫淡湿水汽，作物根须浸于循环液内，正是提炼活体修复物质“息壤”的部分原料来源。\n2. 能源室：非权限人员不直接进入，仅隔着防护层以压暗全息观测；中央悬浮的微型太阳即方舟的受控核聚变主动力源，陆默神经连接时感到“心脏像太阳一样持续燃烧”。',
+    canonSource: 'novel',
+    canonChapterRef: '第七章《方舟·启航》 · 第八章《陆浩》',
+    relatedChapterId: 'CH_08',
+    relatedCharacterIds: ['CH_LUHAO', 'CH_LUHENG', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH03_XIRANG_IMMUNITY'],
+    unlockCondition: { type: 'chapter_completed', key: 'CH_07' },
+    unlockSourceHint: '完成第七章或探索相关线索解锁',
+    defaultUnlocked: false,
+  },
 
-  // 探索档案
+  // ================= 探索资料（保留原有6条 + 浅滩静默航行） =================
   {
     archiveId: 'ARC_EXP_TOY_CRUISE',
     category: 'exploration',
     title: '白色玩具邮轮',
     subtitle: '第一章 · 餐桌信物',
     summary: '“方舟装的从来不是动物，是活下去的念头。念头在，一代人倒下去，下一代人还能接着造船。”',
+    fullContent:
+      '陆恒确诊晚期脑病变后，为五岁儿子陆羽带回的白色玩具邮轮。餐桌上陆羽刚学会“诺亚方舟”的故事，疑惑为何大洪水时要造能装下动物的船。陆恒摆正桌上的小船答道：方舟装载的从不是动物本身，而是活下去的念头。这句对话成为后来他与“方舟”体系命运交汇的精神注脚。',
+    canonSource: 'novel',
+    canonChapterRef: '第一章《最优解》 · 第三章《江底》',
     relatedChapterId: 'CH_01',
+    relatedCharacterIds: ['CH_LUHENG', 'CH_LUYU'],
+    relatedClueIds: ['CLUE_CH01_ARK_SEED_PROMISE'],
+    unlockCondition: { type: 'hotspot_explored', key: 'HS_CH01_TOY_CRUISE' },
+    unlockSourceHint: '在第一章家庭餐桌观察“白色玩具邮轮”或分支选择解锁',
     defaultUnlocked: false,
   },
   {
@@ -161,7 +281,32 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '收进储藏箱的全家福',
     subtitle: '第四章 · 五年后的释怀',
     summary: '不是放弃等待，而是把回忆妥善安放后继续向前生活。',
+    fullContent:
+      '五年来客厅墙上一直挂着一家三口的合影，沈慧每天把玻璃擦得一尘不染。清明去祭扫只葬着大衣与旧眼镜的衣冠冢后，在十岁儿子温柔的陪伴下，沈慧趁夜取下相框最后擦拭一遍收进储藏箱底。江底五十米处的陆恒通过探针模糊影像看着那块空墙，第一次释怀安心地睡了一觉。',
+    canonSource: 'novel',
+    canonChapterRef: '第四章《家》',
     relatedChapterId: 'CH_04',
+    relatedCharacterIds: ['CH_SHENHUI', 'CH_LUHENG', 'CH_LUYU'],
+    relatedClueIds: ['CLUE_CH04_STORED_PHOTO'],
+    unlockCondition: { type: 'hotspot_explored', key: 'HS_CH04_EMPTY_WALL' },
+    unlockSourceHint: '在第四章观察“空出的相框墙面”解锁',
+    defaultUnlocked: false,
+  },
+  {
+    archiveId: 'ARC_EXP_LUYU_REPORT',
+    category: 'exploration',
+    title: '陆羽十岁成绩单与校园沉默',
+    subtitle: '第四章 · 探针模糊影像与父亲的度量',
+    summary: '成绩单上的名字沉在表格最后一行；陆恒答“分数是学校手里的尺子，量不了他”，念舟回“能力无法量化成数据”。',
+    fullContent:
+      '十岁的陆羽独自在考入的区里好学校消化着所有白眼、绕行和家长会只有奶奶出席的落差。成绩单发下来，他的名字沉在最底下一行，回家却一个字没有提——因为那所学校是他五岁时自己投票选的。\n\n五年后江底五十米处，陆恒通过探针调出这份模糊的成绩单数据，看着最后一行并未动怒：“分数是学校手里的尺子。量不了他。”方舟答道：“确实如此。能力无法量化成数据。”',
+    canonSource: 'novel',
+    canonChapterRef: '第四章《家》',
+    relatedChapterId: 'CH_04',
+    relatedCharacterIds: ['CH_LUYU', 'CH_LUHENG', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH04_STORED_PHOTO'],
+    unlockCondition: { type: 'chapter_completed', key: 'CH_04' },
+    unlockSourceHint: '推进第四章江底观影剧情或完成第四章解锁',
     defaultUnlocked: false,
   },
   {
@@ -170,7 +315,50 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '方舟指挥室与驾驶室分工',
     subtitle: '第七章 · 启航职责体系',
     summary: '陆恒决定去哪儿（最高指挥权），陆默负责抵达（神经驾驶），念舟照看整艘船与全部乘员。',
+    fullContent:
+      '方舟指挥室位于舰体中前部塔楼下层，配备汇集水下声呐与全景投影的穹顶沙盘；楼上是无护栏光圈力场直达的单人神经驾驶室——室内除一张附带头盔多线管的固定驾驶座外空无一物。\n\n在陆默准备插上脑后神经触须的一刻，三人职责彻底明晰：船长陆恒下达去向，驾驶员陆默实现物理抵达，管理人念舟负责协调全舰与乘员维生。',
+    canonSource: 'novel',
+    canonChapterRef: '第七章《方舟·启航》',
     relatedChapterId: 'CH_07',
+    relatedCharacterIds: ['CH_LUHENG', 'CH_LUMO', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH07_BINARY_NEURAL_LINK', 'CLUE_CH07_SHALLOW_SHOAL_PLAN'],
+    unlockCondition: { type: 'hotspot_explored', key: 'HS_CH07_HOLO_TABLE' },
+    unlockSourceHint: '在第七章交互“指挥室中央全息沙盘台”解锁',
+    defaultUnlocked: false,
+  },
+  {
+    archiveId: 'ARC_EXP_NEURAL_LINK',
+    category: 'exploration',
+    title: '多线管神经接驳与江底四级微震',
+    subtitle: '第七章 · 陆默与方舟子舰融合记录',
+    summary: '细长触须无痛接入后颈与颅骨，陆默心跳一度超过120；一千五百米舰身拔离江泥时引发凌晨2:30四级浅源地震新闻。',
+    fullContent:
+      '陆恒下令“方舟，启航”后，驾驶座头盔状多线管降下，细长触须穿过皮肤接入陆默颅骨。谛听实时投出参数：血压正常、血氧正常、心跳偏快（超过120）。\n\n进入陆默视角后，过去开颅手术记忆飞闪而过，紧接着整座受控核聚变能源系统宛若心脏持续燃烧。随着他发力将一千五百米子舰从承载千万年的江底泥沙中拔出、悬停并展开四台监测无人机静默航行，次日新闻报道某江段凌晨2:30发生四级微震，震中位于江底，无人员伤亡。',
+    canonSource: 'novel',
+    canonChapterRef: '第七章《方舟·启航》',
+    relatedChapterId: 'CH_07',
+    relatedCharacterIds: ['CH_LUMO', 'CH_LUHENG', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH07_BINARY_NEURAL_LINK'],
+    relatedTechnologies: ['方舟子舰', '谛听'],
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH07_BINARY_NEURAL_LINK' },
+    unlockSourceHint: '推进第七章神经接驳启航剧情或观察驾驶座解锁',
+    defaultUnlocked: false,
+  },
+  {
+    archiveId: 'ARC_EXP_SHOAL_SILENT',
+    category: 'exploration',
+    title: '浅滩静默突围与二十八台清淤机器人',
+    subtitle: '第八–九章 · 隐蔽出江行动',
+    summary: '遭遇江底沙脊搁浅风险时，方舟放弃68%暴露率的强行冲滩，退回深水区派出28台清淤机器人作业三天，借暴雨夜5%极低概率静默通过。',
+    fullContent:
+      '江底航行并非一帆风顺。陆浩苏醒时方舟正斜插在江底变化莫测的灰黄沙脊边缘，左侧舰身陷泥。一旦强行拉起，搅动的巨量泥沙会立刻惊动江面人类自动监测网。\n\n在念舟精确测算暴露概率后，陆恒果断采纳后退深水、放出二十八台清淤机器人作业三日的方案。第三天狂风暴雨落江，方舟贴着人工开辟的水下通道在黑夜里无声滑过，泥沙随后合拢如初。',
+    canonSource: 'novel',
+    canonChapterRef: '第八章《陆浩》 · 第九章《恐龙人》',
+    relatedChapterId: 'CH_08',
+    relatedCharacterIds: ['CH_LUHENG', 'CH_LUMO', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH07_SHALLOW_SHOAL_PLAN'],
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH07_SHALLOW_SHOAL_PLAN' },
+    unlockSourceHint: '调查指挥室全息沙盘台获取浅滩线索后解锁',
     defaultUnlocked: false,
   },
   {
@@ -179,7 +367,13 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '方舟历史博物馆',
     subtitle: '第八章 · 地球数亿年演化档案大厅',
     summary: '面积超过两座指挥室的沉浸式全息展厅，还原白垩纪针叶林与浅水海岸生态。',
+    fullContent:
+      '作为一艘外星科研考察船，方舟将全舰最大占比的舱室空间献给了地球自然历史。开敞大厅超越两座指挥室之和，脚下触感为真实的潮湿泥土，头顶浓密林冠筛下阳光，上古昆虫、鹦鹉嘴龙乃至退潮前的浅水恐龙族群全息投影均可穿身而过。\n\n也是在这里，陆浩用一只皮球陪着刚苏醒的旺旺玩耍，教会了它“只能滚动不能咬”的游戏规则。',
+    canonSource: 'novel',
+    canonChapterRef: '第八章《陆浩》 · 第九章《恐龙人》',
     relatedChapterId: 'CH_08',
+    relatedCharacterIds: ['CH_LUHAO', 'CH_WANGWANG', 'CH_NIANZHOU'],
+    unlockSourceHint: '推进第八章或探索博物馆解锁',
     defaultUnlocked: false,
   },
   {
@@ -188,7 +382,15 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '冷冻室生态种子库',
     subtitle: '第八章 · 真实意义的诺亚方舟',
     summary: '低温蓝光下保存地球各时代代表性活体物种，作为末日后重塑生态系统的生命种子。',
+    fullContent:
+      '一排排冷冻柜在幽蓝低温光中延伸。里面并非死标本，而是冻结于生命近乎停止但并未终止状态的活体物种——一旦末日真令地表生态倾覆，它们便是重塑地球生物圈的真实“诺亚方舟”种子。\n\n而在短廊尽头那间没有展牌、没有物种名的独立冷冻室中，封存着比已知人类文明更为古老的六千多万年前唯一幸存智慧恐龙人。',
+    canonSource: 'novel',
+    canonChapterRef: '第八章《陆浩》 · 第九章《恐龙人》',
     relatedChapterId: 'CH_08',
+    relatedCharacterIds: ['CH_LUHAO', 'CH_WANGWANG', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH08_SPINOSAURID_CIVILIZATION'],
+    unlockCondition: { type: 'hotspot_explored', key: 'HS_CH08_CRYO_TANK' },
+    unlockSourceHint: '在第八章观察独立冷冻舱解锁',
     defaultUnlocked: false,
   },
   {
@@ -197,7 +399,89 @@ export const PART1_ARCHIVES: ArchiveEntry[] = [
     title: '太平洋升空与星海启程',
     subtitle: '第九章 · 第一部终章节点',
     summary: '方舟子舰于太平洋中心收拢背脊平台、脱离海面穿过云层，飞向群星间等待已久的黑色十字架母舰。',
+    fullContent:
+      '出江三个月后，方舟终于抵达四周无陆地航船的太平洋中心。灰黑色背脊展开化作晒得暖洋洋的露天平台——这是陆恒重塑五年后第一次真正沐浴海风阳光，与穿夏装蝉衣的念舟握住手，看着谛听投屏中陆浩和旺旺在水池里比憋气。\n\n夜幕降临，群星清晰，母舰接驳窗口开启。成年男人、人工智能、少年与恐龙汇聚指挥室，驾驶室内的陆默拉起一千五百米舰身脱海升空，穿破云层直奔黑色十字架而去（第一部至此作结）。',
+    canonSource: 'novel',
+    canonChapterRef: '第九章《恐龙人》',
     relatedChapterId: 'CH_09',
+    relatedCharacterIds: ['CH_LUHENG', 'CH_LUMO', 'CH_NIANZHOU', 'CH_LUHAO', 'CH_WANGWANG'],
+    relatedClueIds: ['CLUE_CH09_MOTHERSHIP_ASCENT'],
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH09_MOTHERSHIP_ASCENT' },
+    unlockSourceHint: '完成第九章或调查深空黑色十字架解锁',
+    defaultUnlocked: false,
+  },
+
+  // ================= 文明 / 历史 / 线索档案（第06阶段新增，全部核对原著） =================
+  {
+    archiveId: 'ARC_CIV_OBSERVATION_EPOCH',
+    category: 'civilization',
+    title: '五亿两千万年观测纪年',
+    subtitle: '高等造物文明的地球长周期记录',
+    summary: '念舟披露“有效观测已进行五亿二千二百三十八万六千九百四十一年”，跨越寒武纪三叶虫、泥盆纪邓氏鱼直至人类现代都市。',
+    fullContent:
+      '制造方舟与黑色十字架母舰的高阶文明将这一观测站安置在地球周边，不轻率干涉地表物种演替，只忠实记下每一次演化高峰与绝灭谷底。\n\n但正如念舟向陆恒与陆浩所阐明：“地球只计算生存和繁衍。”人类给自身附加了太多无用标准，而当小行星撞击的宏观末日来临，不论强如霸王龙还是聪慧如似棘龙科恐龙人，都未曾获得豁免。\n\n【游戏原创补充设定】为方便玩家按纪元梳理世界观，本条目在档案库中独立归档于“文明档案”分类。',
+    canonSource: 'novel',
+    canonChapterRef: '第三章《江底》 · 第六章《陆默》 · 第九章《恐龙人》',
+    relatedChapterId: 'CH_06',
+    relatedCharacterIds: ['CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH05_NIANZHOU_CREATION'],
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH05_NIANZHOU_CREATION' },
+    unlockSourceHint: '发现第五章打印区线索后自动解锁',
+    defaultUnlocked: false,
+  },
+  {
+    archiveId: 'ARC_CIV_CRETACEOUS_SPINOSAURID',
+    category: 'civilization',
+    title: '白垩纪棘龙科浅水族群',
+    subtitle: '早于人类六千万年的潜在智慧分支',
+    summary: '双足、长吻、无巨大背帆、前肢可抓握。懂得磨制骨片与树枝协作围捕鱼群并拥有原始语言，毁灭于六千多万年前小行星撞击。',
+    fullContent:
+      '在方舟历史博物馆的白垩纪海岸全息推演中，这群避开陆地霸主竞争而选择浅水区生存的恐龙人展现出惊人的学习能力，念舟评价其学习能力“与十二三岁的陆浩一样聪明”。\n\n它们已出现工具制造、代际传承与团队协作围渔的雏形；若非那颗划破天际的小行星掀起倒退的海啸，地球或许早已诞生另一支非哺乳类文明。旺旺正是这支族群最后留存的火种。',
+    canonSource: 'novel',
+    canonChapterRef: '第八章《陆浩》 · 第九章《恐龙人》',
+    relatedChapterId: 'CH_08',
+    relatedCharacterIds: ['CH_WANGWANG', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH08_SPINOSAURID_CIVILIZATION'],
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH08_SPINOSAURID_CIVILIZATION' },
+    unlockSourceHint: '在第八章调查独立冷冻舱获取线索后解锁',
+    defaultUnlocked: false,
+  },
+  {
+    archiveId: 'ARC_HIS_TRANSLATOR_BOND',
+    category: 'history',
+    title: '跨物种声纹校准与翻译器档案',
+    subtitle: '第九章 · 从“汪汪”到“这里……哪里”',
+    summary: '旺旺因发声器官不同起初仅听见类似“汪汪”的短促鸣叫；念舟实时校准语义翻译器后，实现了六千万年跨度的首次语言对话。',
+    fullContent:
+      '刚解冻苏醒的恐龙人肌肉紧绷，面对陌生力场发出短促叫声，念舟立即启动翻译器校准并逐步录入学话词汇：从最初的“这里……哪里。你们……谁”“水。懂”，到后来能与陆浩比拼憋气、认真反驳“你以前住在空气里”、并亲口说出“愿意”与他共游博物馆。\n\n每一组未识别的词汇都会被翻译器记为待学习项，见证这段超越六千万年的羁绊建立。',
+    canonSource: 'novel',
+    canonChapterRef: '第九章《恐龙人》',
+    relatedChapterId: 'CH_09',
+    relatedCharacterIds: ['CH_WANGWANG', 'CH_LUHAO', 'CH_NIANZHOU'],
+    relatedClueIds: ['CLUE_CH09_FOSSIL_BONE_MEMORY'],
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH09_FOSSIL_BONE_MEMORY' },
+    unlockSourceHint: '第九章观察石化骨片解锁',
+    defaultUnlocked: false,
+  },
+  {
+    archiveId: 'ARC_CLUE_TUMOR_TRUTH',
+    category: 'clue',
+    title: '线索汇总：脑瘤诊断与陆默真相',
+    subtitle: '横跨第1–6章的核心伏笔闭环',
+    summary: '医院视作“复发率100%的晚期恶瘤”，实为颅内共同生活三十五年、开始突破颅骨限制加速成长的理性人格“陆默”。',
+    fullContent:
+      '【线索串联汇总 · 第一章至第六章】\n' +
+      '· 第一章（诊室）：增强核磁片提示异常组织高速增长，医生从未见过类似案例，建议切片入观察档。\n' +
+      '· 第三章（江底）：方舟保存陆恒完整大脑，连带保存了“那块被人类当成肿瘤的组织”。\n' +
+      '· 第六章（培育区）：念舟揭晓真相——那不是癌变，而是受限于人类颅骨的高阶脑组织，已成长到极限并被单独培育为具备二进制思维的陆默。\n\n' +
+      '【游戏原创补充设定】本页用于帮助玩家在档案库中复盘前期医疗疑点与后期设定的对照关系。',
+    canonSource: 'novel',
+    canonChapterRef: '第一章《最优解》 · 第三章《江底》 · 第六章《陆默》',
+    relatedChapterId: 'CH_06',
+    relatedCharacterIds: ['CH_LUHENG', 'CH_LUMO'],
+    relatedClueIds: ['CLUE_CH01_ANOMALOUS_BRAIN_TISSUE', 'CLUE_CH01_CASE_OBSERVATION_TAG', 'CLUE_CH06_EIGHT_PERSONALITIES'],
+    unlockCondition: { type: 'clue_discovered', key: 'CLUE_CH01_ANOMALOUS_BRAIN_TISSUE' },
+    unlockSourceHint: '在第一章医院诊室观察核磁影像片获得线索后解锁',
     defaultUnlocked: false,
   },
 ];

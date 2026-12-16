@@ -233,12 +233,78 @@ export type SceneDefinition = SceneData;
 
 export type HotspotType = 'object' | 'area' | 'story';
 
-export type HotspotInteractionType = 'inspect' | 'focus_camera' | 'trigger_dialogue' | 'open_hologram' | 'unlock_archive';
+/**
+ * 统一场景交互语义（保留第01–05阶段现有值，同时原生支持第06阶段 6 类语义）：
+ * - inspect: 观察物体/区域并打开观察信息面板
+ * - dialogue / trigger_dialogue: 对话触发热点
+ * - investigate: 调查热点（获取信息、线索与关联档案）
+ * - interact / open_hologram / focus_camera: 设备/环境交互、全息面板或镜头动作
+ * - archive / unlock_archive: 档案解锁/直达档案详情
+ * - trigger: 通知 StoryEngine 触发指定剧情节点或事件
+ */
+export type HotspotInteractionType =
+  | 'inspect'
+  | 'dialogue'
+  | 'investigate'
+  | 'interact'
+  | 'archive'
+  | 'trigger'
+  | 'focus_camera'
+  | 'trigger_dialogue'
+  | 'open_hologram'
+  | 'unlock_archive';
+
+export type HotspotVisualState =
+  | 'uninteracted'
+  | 'hovered'
+  | 'interactive'
+  | 'condition_unmet'
+  | 'completed'
+  | 'discovered'
+  | 'priority';
+
+export type HotspotIconType = 'eye' | 'message' | 'search' | 'cpu' | 'book' | 'zap' | 'target';
+
+export interface HotspotObservationDetail {
+  objectName: string;
+  shortDescription: string;
+  detailedText: string;
+  canonSource: 'novel' | 'original_supplement';
+  canonChapterRef?: string;
+  imageAssetId?: string | null;
+  imageCaption?: string;
+  relatedCharacterIds?: string[];
+  relatedTechLabels?: string[];
+  relatedArchiveIds?: string[];
+  relatedClueIds?: string[];
+  focusShotId?: string;
+  cameraFocusOffset?: {
+    distanceScale?: number;
+    elevationOffset?: number;
+    fovDelta?: number;
+    durationSec?: number;
+  };
+}
+
+export interface HotspotInteractionResult {
+  feedbackText?: string;
+  unlockArchiveIds?: string[];
+  discoverClueIds?: string[];
+  setFlags?: Record<string, string | number | boolean>;
+  focusShotId?: string | null;
+  storyNodeId?: string | null;
+  hologramPanel?: 'diting' | 'probe' | null;
+  archiveEntryId?: string | null;
+  markCompleted?: boolean;
+}
 
 export interface HotspotData {
   hotspotId: string;
   sceneId: string;
   hotspotType: HotspotType;
+  /** 第06阶段统一交互类型别名（若未显式设置则回退至 interactionType） */
+  type?: HotspotInteractionType;
+  targetId?: string | null;
   /** 3D 世界坐标与 2D 屏幕归一化坐标占位（0~1） */
   position: {
     world: Vector3Tuple;
@@ -249,25 +315,46 @@ export interface HotspotData {
   displayName: string;
   /** 第04阶段标准别名 */
   name?: string;
+  /** 第06阶段标准标题别名 */
+  title?: string;
   description: string;
   promptText?: string;
+  icon?: HotspotIconType;
   visible?: boolean;
   enabled?: boolean;
+  /** 静默禁用标记（兼容第06阶段字段规范） */
+  disabled?: boolean;
   /** 一次性事件防重标记 */
   once?: boolean;
+  /** 第06阶段一次性别名 */
+  oneTime?: boolean;
   interactionType: HotspotInteractionType;
   triggerNodeId: string | null;
   /** 第04阶段标准别名 */
   storyNodeId?: string | null;
   hologramPanel?: 'diting' | 'probe' | null;
+  /** 显示隐藏条件（不满足时热点不显示，例如分支选择隐藏/显现） */
+  visibilityCondition?: StoryCondition | null;
+  visibilityConditions?: StoryCondition[];
+  /** 可交互解锁条件（不满足时显示为条件不足态并拒绝触发） */
   unlockCondition: StoryCondition | null;
+  interactionCondition?: StoryCondition | null;
   conditions?: StoryCondition[];
   exploredFlag: string;
+  priority?: number;
+  isPriorityTarget?: boolean;
   focusCameraPreset?: CameraPreset;
   focusShotId?: string;
   unlockArchiveId?: string;
+  /** 第06阶段档案条目入口别名 */
+  archiveEntryId?: string | null;
+  unlockClueId?: string | null;
+  unlockClueIds?: string[];
   setFlags?: Record<string, string | number | boolean>;
+  interactionResult?: HotspotInteractionResult;
+  observationDetail?: HotspotObservationDetail;
   isSceneTest?: boolean;
+  isInteractionTest?: boolean;
 }
 
 export interface EvaluatedHotspot {
@@ -276,8 +363,15 @@ export interface EvaluatedHotspot {
   enabled: boolean;
   conditionMet: boolean;
   explored: boolean;
+  discovered: boolean;
+  completed: boolean;
   triggeredOnce: boolean;
   hovered: boolean;
+  semanticType: HotspotInteractionType;
+  visualState: HotspotVisualState;
+  isPriorityTarget: boolean;
+  priority: number;
+  effectiveTitle: string;
   screenPosition: { x: number; y: number };
   disabledReason?: string;
 }

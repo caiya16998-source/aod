@@ -16,7 +16,17 @@ import {
   CHARACTER_TEST_SUITES,
   type CharacterTestId,
 } from '../../data/characters/characterTest';
+import {
+  INTERACTION_TEST_IDS,
+  INTERACTION_TEST_SUITES,
+  type InteractionTestId,
+} from '../../data/interaction/interactionTest';
 import { SCENE_TEST_IDS, type SceneTestId } from '../../data/scenes/sceneTest';
+import {
+  SYSTEM_TEST_IDS,
+  SYSTEM_TEST_SUITES,
+  type SystemTestId,
+} from '../../data/system/systemTest';
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import { StatusIndicator } from '../Hologram';
@@ -158,9 +168,204 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
       {/* 剧情模式下：低调的资源占位提示、SCENE_TEST 控制条、第一人称视角控制与镜头切换条 */}
       {mode === 'gameplay' && (
         <>
-          {/* 左上：占位标记、SCENE_TEST 或 CHARACTER_TEST 独立测试控制条 */}
-          <div className="absolute top-14 left-4 z-20 flex max-w-[min(560px,calc(100%-2rem))] flex-col gap-1.5">
-            {state.isCharacterTestMode ? (
+          {/* 左上：占位标记、SYSTEM_TEST / INTERACTION_TEST / SCENE_TEST / CHARACTER_TEST 独立测试控制条 */}
+          <div className="absolute top-14 left-4 z-20 flex max-w-[min(620px,calc(100%-2rem))] flex-col gap-1.5">
+            {state.isSystemTestMode ? (
+              <div
+                className="flex flex-col gap-1.5 p-2.5 text-[11px]"
+                style={{
+                  backgroundColor: 'rgba(8, 14, 24, 0.94)',
+                  border: '1px solid var(--ark-border-accent)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tabular">
+                  <span style={{ color: 'var(--ark-accent-ice)' }}>
+                    SYSTEM_TEST · 存档:{state.autoSaveStatus} (队列:{state.saveQueuePending}) · BGM:{state.audio.bgmState}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void engine.exitSystemTest()}
+                    className="ark-btn ark-btn-ghost min-h-[26px] px-2 py-0.5 text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    退出系统测试
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1">
+                  {SYSTEM_TEST_IDS.map((id: SystemTestId) => {
+                    const active = state.activeSystemTestId === id;
+                    const suite = SYSTEM_TEST_SUITES[id];
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => void engine.enterSystemTest(id)}
+                        className="min-h-[26px] px-2 py-0.5 text-[11px] font-mono-tabular transition-colors"
+                        style={{
+                          backgroundColor: active ? 'var(--ark-accent-ice-subtle)' : 'transparent',
+                          border: `1px solid ${active ? 'var(--ark-border-accent)' : 'var(--ark-border-hairline)'}`,
+                          color: active ? 'var(--ark-text-primary)' : 'var(--ark-text-secondary)',
+                        }}
+                      >
+                        {suite.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div
+                  className="grid grid-cols-1 gap-1 px-2 py-1.5 text-[10px] font-mono-tabular sm:grid-cols-2"
+                  style={{
+                    backgroundColor: 'rgba(4, 8, 14, 0.72)',
+                    border: '1px solid var(--ark-border-hairline)',
+                    color: 'var(--ark-text-secondary)',
+                  }}
+                >
+                  <div>BGM：{state.audio.currentBgmId ?? '无'} · 境：{state.audio.currentAmbientId ?? '无'}</div>
+                  <div>
+                    语音：{state.audio.voiceState.characterId ?? '待机'} · SFX：{state.audio.activeSfxIds.length} ·{' '}
+                    {state.audio.autoplayBlocked ? '等待解锁' : '音频在线'}
+                  </div>
+                  <div>
+                    缓存：{state.audio.cacheStats.cachedAssetCount} · 命中：{state.audio.cacheStats.cacheHits} · 缺失：
+                    {state.audio.cacheStats.missingCount}
+                  </div>
+                  <div>
+                    保存：{state.lastAutoSaveReason ?? '无'} · {state.lastAutoSaveError ?? '无错误'}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => void engine.unlockAudio()}
+                    className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    解锁音频
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => engine.updateSettings({ muted: !state.settings.muted })}
+                    className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    {state.settings.muted ? '取消静音' : '全局静音'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void engine.audioManager.playSfx('SYSTEM_TEST_SFX_PING')}
+                    className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    触发测试 SFX
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void engine.audioManager.playVoice({
+                        voiceId: 'VOICE_LUHENG_SAMPLE',
+                        characterId: 'CH_LUHENG',
+                        nodeId: 'SYSTEM_TEST_NODE_10',
+                      })
+                    }
+                    className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    陆恒语音接口
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void engine.audioManager.playVoice({
+                        voiceId: 'VOICE_LUMO_SAMPLE',
+                        characterId: 'CH_LUMO',
+                        nodeId: 'SYSTEM_TEST_NODE_10',
+                      })
+                    }
+                    className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    陆默语音接口
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => engine.navigateTo('save-load')}
+                    className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px] whitespace-nowrap shrink-0"
+                  >
+                    打开存档面板
+                  </button>
+                </div>
+              </div>
+            ) : state.isInteractionTestMode ? (
+              <div
+                className="flex flex-col gap-1.5 p-2.5 text-[11px]"
+                style={{
+                  backgroundColor: 'rgba(8, 14, 24, 0.94)',
+                  border: '1px solid var(--ark-border-accent)',
+                }}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tabular">
+                  <span style={{ color: 'var(--ark-accent-ice)' }}>
+                    INTERACTION_TEST · 热点 {state.evaluatedHotspots.length} / 线索 {state.discoveredClues.length}{' '}
+                    (未读 {state.unreadClueCount}) / 档案 {state.unlockedArchives.length} (未读{' '}
+                    {state.unreadArchiveCount})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void engine.exitInteractionTest()}
+                    className="ark-btn ark-btn-ghost min-h-[26px] px-2 py-0.5 text-[11px]"
+                  >
+                    退出交互测试
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1">
+                  {INTERACTION_TEST_IDS.map((id: InteractionTestId) => {
+                    const active = state.activeInteractionTestId === id;
+                    const suite = INTERACTION_TEST_SUITES[id];
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => void engine.enterInteractionTest(id)}
+                        className="min-h-[28px] px-2 py-0.5 text-[11px] font-mono-tabular transition-colors"
+                        style={{
+                          backgroundColor: active ? 'var(--ark-accent-ice-subtle)' : 'transparent',
+                          border: `1px solid ${active ? 'var(--ark-border-accent)' : 'var(--ark-border-hairline)'}`,
+                          color: active ? 'var(--ark-text-primary)' : 'var(--ark-text-secondary)',
+                        }}
+                      >
+                        {suite.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => engine.openArchive('clue')}
+                    className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px]"
+                  >
+                    打开档案与线索库
+                  </button>
+                  {state.activeInteractionTestId === 'INTERACTION_TEST_03' && (
+                    <button
+                      type="button"
+                      onClick={() => engine.triggerHotspot('INTERACTION_TEST_03_HS_OBSERVE')}
+                      className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px]"
+                    >
+                      触发观察模式
+                    </button>
+                  )}
+                  {state.activeInteractionTestId === 'INTERACTION_TEST_06' && (
+                    <button
+                      type="button"
+                      onClick={() => engine.triggerHotspot('INTERACTION_TEST_06_HS_ARCHIVE_SRC')}
+                      className="ark-btn ark-btn-secondary min-h-[26px] px-2 py-0.5 text-[11px]"
+                    >
+                      二次验证多源幂等
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : state.isCharacterTestMode ? (
               <div
                 className="flex flex-col gap-1.5 p-2 text-[11px]"
                 style={{

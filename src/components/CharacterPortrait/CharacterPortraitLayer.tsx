@@ -325,7 +325,7 @@ const PortraitSlotCard = memo(function PortraitSlotCard({
               referrerPolicy="no-referrer"
               draggable={false}
               onError={() => setFailedImgSrc(displayImgSrc)}
-              className="ark-portrait-expression-fade block max-h-[62vh] w-full object-contain select-none"
+              className="ark-portrait-expression-fade block max-h-[62vh] w-full object-contain object-bottom select-none"
             />
             {slot.speaking && (
               <div

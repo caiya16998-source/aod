@@ -1,10 +1,13 @@
 import type { ScreenRouteId } from '../../app/routes/screenRoutes';
 import type { ArchiveCategory } from '../archive/ArchiveTypes';
-import type { ChoiceRecord, GameSettings } from '../storage/StorageTypes';
+import type { AudioRuntimeSnapshot } from '../audio/AudioTypes';
+import type { DiscoveredClueRecord } from '../exploration/ClueTypes';
+import type { AutoSaveStatus, ChoiceRecord, GameSettings } from '../storage/StorageTypes';
 import type { ActivePortraitState, PortraitAssetCacheStats } from '../character/CharacterTypes';
 import type {
   CameraFirstPersonState,
   EvaluatedHotspot,
+  HotspotData,
   TransitionType,
 } from '../scene/SceneTypes';
 import type {
@@ -38,6 +41,24 @@ export interface RuntimeDiagnostics {
   portraitCacheStats: PortraitAssetCacheStats;
 }
 
+export interface ObservationPanelState {
+  open: boolean;
+  hotspot: HotspotData | null;
+  sceneId: string;
+  discoveredNow: boolean;
+  previousShotId: string | null;
+}
+
+export interface ExplorationFeedbackState {
+  id: number;
+  kind: 'inspect' | 'clue' | 'archive' | 'dialogue' | 'interact' | 'locked';
+  title: string;
+  message: string;
+  archiveId?: string;
+  clueId?: string;
+  timestamp: number;
+}
+
 export interface GameStateSnapshot {
   initialized: boolean;
   activeScreen: ScreenRouteId;
@@ -58,21 +79,40 @@ export interface GameStateSnapshot {
   dialogueHistory: DialogueHistoryEntry[];
   activePortraits: ActivePortraitState[];
   exploredHotspots: string[];
+  triggeredOneTimeHotspots: string[];
+  completedHotspots: string[];
   hoveredHotspotId: string | null;
   evaluatedHotspots: EvaluatedHotspot[];
   choiceHistory: ChoiceRecord[];
+  discoveredClues: DiscoveredClueRecord[];
+  unreadClueCount: number;
   unlockedArchives: string[];
+  readArchives: string[];
+  unreadArchiveCount: number;
+  selectedArchiveId: string | null;
+  activeObservation: ObservationPanelState;
+  explorationFeedback: ExplorationFeedbackState | null;
   flags: Record<string, string | number | boolean>;
   playTimeSeconds: number;
   storyError: string | null;
   saveError: string | null;
   sceneError: string | null;
   characterError: string | null;
+  autoSaveStatus: AutoSaveStatus;
+  lastAutoSaveAt: number | null;
+  lastAutoSaveReason: string | null;
+  lastAutoSaveError: string | null;
+  saveQueuePending: number;
+  audio: AudioRuntimeSnapshot;
   isEngineTestMode: boolean;
   isSceneTestMode: boolean;
   activeSceneTestId: string | null;
   isCharacterTestMode: boolean;
   activeCharacterTestId: string | null;
+  isInteractionTestMode: boolean;
+  activeInteractionTestId: string | null;
+  isSystemTestMode: boolean;
+  activeSystemTestId: string | null;
   isTransitioning: boolean;
   transitionOpacity: number;
   transitionType: TransitionType;
@@ -115,21 +155,96 @@ export class GameState {
       dialogueHistory: [],
       activePortraits: [],
       exploredHotspots: [],
+      triggeredOneTimeHotspots: [],
+      completedHotspots: [],
       hoveredHotspotId: null,
       evaluatedHotspots: [],
       choiceHistory: [],
+      discoveredClues: [],
+      unreadClueCount: 0,
       unlockedArchives: [],
+      readArchives: [],
+      unreadArchiveCount: 0,
+      selectedArchiveId: null,
+      activeObservation: {
+        open: false,
+        hotspot: null,
+        sceneId: '',
+        discoveredNow: false,
+        previousShotId: null,
+      },
+      explorationFeedback: null,
       flags: {},
       playTimeSeconds: 0,
       storyError: null,
       saveError: null,
       sceneError: null,
       characterError: null,
+      autoSaveStatus: 'idle',
+      lastAutoSaveAt: null,
+      lastAutoSaveReason: null,
+      lastAutoSaveError: null,
+      saveQueuePending: 0,
+      audio: {
+        initialized: false,
+        contextState: 'uninitialized',
+        autoplayBlocked: false,
+        userUnlocked: false,
+        bgmState: 'stopped',
+        currentBgmId: null,
+        previousBgmId: null,
+        currentAmbientId: null,
+        pendingBlockedBgmId: null,
+        pendingBlockedAmbientId: null,
+        activeSfxIds: [],
+        voiceState: {
+          active: false,
+          voiceId: null,
+          characterId: null,
+          audioId: null,
+          nodeId: null,
+          interruptible: true,
+          status: 'idle',
+        },
+        volumes: {
+          master: DEFAULT_GAME_SETTINGS.masterVolume,
+          bgm: DEFAULT_GAME_SETTINGS.bgmVolume,
+          ambient: DEFAULT_GAME_SETTINGS.ambientVolume,
+          sfx: DEFAULT_GAME_SETTINGS.sfxVolume,
+          voice: DEFAULT_GAME_SETTINGS.voiceVolume,
+          ui: DEFAULT_GAME_SETTINGS.uiVolume,
+          story: DEFAULT_GAME_SETTINGS.sfxVolume,
+        },
+        channelEnabled: {
+          bgm: DEFAULT_GAME_SETTINGS.bgmEnabled,
+          ambient: DEFAULT_GAME_SETTINGS.ambientEnabled,
+          sfx: DEFAULT_GAME_SETTINGS.sfxEnabled,
+          voice: DEFAULT_GAME_SETTINGS.voiceEnabled,
+          ui: DEFAULT_GAME_SETTINGS.uiEnabled,
+        },
+        muted: DEFAULT_GAME_SETTINGS.muted,
+        cacheStats: {
+          totalRequests: 0,
+          networkFetches: 0,
+          cacheHits: 0,
+          dedupedInFlightHits: 0,
+          loadedCount: 0,
+          missingCount: 0,
+          failedCount: 0,
+          cachedAssetCount: 0,
+          activeRefCount: 0,
+          missingAssetIds: [],
+        },
+      },
       isEngineTestMode: false,
       isSceneTestMode: false,
       activeSceneTestId: null,
       isCharacterTestMode: false,
       activeCharacterTestId: null,
+      isInteractionTestMode: false,
+      activeInteractionTestId: null,
+      isSystemTestMode: false,
+      activeSystemTestId: null,
       isTransitioning: false,
       transitionOpacity: 0,
       transitionType: 'cut',

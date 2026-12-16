@@ -29,32 +29,37 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
   const handleSaveSlot = async (slotIndex: number) => {
     try {
       const record = await engine.createManualSave(slotIndex);
+      void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
       setFeedback(`已保存至槽位 0${slotIndex}（${record.chapterId} · ${record.currentNodeId || record.sceneId}）`);
       await refreshSaves();
-    } catch {
-      setFeedback('保存失败：请检查浏览器存储权限或剩余空间。');
+    } catch (err) {
+      setFeedback(err instanceof Error ? `保存失败：${err.message}` : '保存失败：请检查浏览器存储权限或剩余空间。');
     }
   };
 
   const handleAutoSave = async () => {
     try {
-      const record = await engine.createAutoSave();
+      const record = await engine.createAutoSave('手动触发自动存档', { bypassDedup: true });
+      void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
       setFeedback(`已刷新自动存档（${record.chapterId} · ${record.currentNodeId || record.sceneId}）`);
       await refreshSaves();
-    } catch {
-      setFeedback('自动存档写入失败：请检查浏览器存储状态。');
+    } catch (err) {
+      setFeedback(err instanceof Error ? `自动存档写入失败：${err.message}` : '自动存档写入失败：请检查浏览器存储状态。');
     }
   };
 
   const handleLoad = async (saveId: string) => {
     const ok = await engine.loadSave(saveId);
-    if (!ok) {
+    if (ok) {
+      void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+    } else {
       setFeedback(engine.getSnapshot().saveError ?? '读取存档失败：未找到目标存档记录。');
     }
   };
 
   const handleDelete = async (saveId: string) => {
     await engine.deleteSave(saveId);
+    void engine.audioManager.playUiCue('SFX_UI_BACK');
     setFeedback(`已删除存档 ${saveId}`);
     await refreshSaves();
   };
@@ -68,6 +73,7 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
     link.download = `doomsday-ark-saves-${Date.now()}.json`;
     link.click();
     URL.revokeObjectURL(url);
+    void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
     setFeedback('已导出 JSON 存档备份文件。');
   };
 
@@ -77,10 +83,11 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
     try {
       const content = await file.text();
       const count = await engine.importSavesJson(content);
+      void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
       setFeedback(`备份导入完成，共恢复 ${count} 条存档记录。`);
       await refreshSaves();
-    } catch {
-      setFeedback('导入失败：备份文件格式无效或已损坏。');
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : '导入失败：备份文件格式无效或已损坏。');
     } finally {
       event.target.value = '';
     }
@@ -88,6 +95,14 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
 
   const autoSave = saves.find((item) => item.saveId === 'SAVE_AUTO') ?? null;
   const manualSlots = Array.from({ length: GAME_CONFIG.maxManualSaveSlots }, (_, idx) => idx + 1);
+  const autoSaveStatusMeta: Record<GameStateSnapshot['autoSaveStatus'], { kind: 'normal' | 'loading' | 'warning' | 'unavailable'; label: string }> = {
+    idle: { kind: 'normal', label: '自动保存待机' },
+    scheduled: { kind: 'loading', label: '计划自动保存中' },
+    saving: { kind: 'loading', label: '正在安全写入队列' },
+    saved: { kind: 'normal', label: '自动保存已落盘' },
+    error: { kind: 'unavailable', label: '自动保存异常' },
+  };
+  const currentAutoStatus = autoSaveStatusMeta[state.autoSaveStatus];
 
   return (
     <div className="ark-fade-in mx-auto w-full max-w-[1280px] px-4 py-7 sm:px-6 lg:px-8">
@@ -96,7 +111,7 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
         style={{ borderBottom: '1px solid var(--ark-border-hairline)' }}
       >
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular">
+          <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono-tabular">
             <span style={{ color: 'var(--ark-accent-ice)' }}>
               存储引擎：{state.diagnostics.storageBackend === 'indexeddb' ? 'IndexedDB' : '内存回退'}
             </span>
@@ -104,6 +119,13 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
               ·
             </span>
             <span style={{ color: 'var(--ark-text-secondary)' }}>Schema v{GAME_CONFIG.saveSchemaVersion}</span>
+            <span aria-hidden="true" style={{ color: 'var(--ark-text-muted)' }}>
+              ·
+            </span>
+            <StatusIndicator status={currentAutoStatus.kind} label={currentAutoStatus.label} compact />
+            {state.saveQueuePending > 0 && (
+              <span style={{ color: 'var(--ark-accent-ice)' }}>写入队列：{state.saveQueuePending}</span>
+            )}
           </div>
           <h1 className="mt-1.5 font-semibold" style={{ fontSize: 'var(--ark-text-h1)', color: 'var(--ark-text-primary)' }}>
             存档管理
@@ -111,19 +133,26 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void handleAutoSave()} className="ark-btn ark-btn-primary">
+          <button type="button" onClick={() => void handleAutoSave()} className="ark-btn ark-btn-primary whitespace-nowrap shrink-0">
             <Save className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />
             写入自动存档
           </button>
-          <button type="button" onClick={() => void handleExport()} className="ark-btn ark-btn-secondary">
+          <button type="button" onClick={() => void handleExport()} className="ark-btn ark-btn-secondary whitespace-nowrap shrink-0">
             <Download className="h-3.5 w-3.5" />
             导出备份
           </button>
-          <button type="button" onClick={() => fileInputRef.current?.click()} className="ark-btn ark-btn-secondary">
+          <button type="button" onClick={() => fileInputRef.current?.click()} className="ark-btn ark-btn-secondary whitespace-nowrap shrink-0">
             <Upload className="h-3.5 w-3.5" />
             导入备份
           </button>
-          <button type="button" onClick={() => engine.navigateTo('main-menu')} className="ark-btn ark-btn-secondary">
+          <button
+            type="button"
+            onClick={() => {
+              void engine.audioManager.playUiCue('SFX_UI_BACK');
+              engine.navigateTo('main-menu');
+            }}
+            className="ark-btn ark-btn-secondary whitespace-nowrap shrink-0"
+          >
             <ArrowLeft className="h-3.5 w-3.5" />
             主菜单
           </button>
@@ -137,20 +166,20 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
         </div>
       </div>
 
-      {(feedback || state.saveError) && (
+      {(feedback || state.saveError || state.lastAutoSaveError) && (
         <div
           className="mt-4 px-4 py-2.5 text-xs"
           style={{
-            backgroundColor: state.saveError ? 'rgba(42, 16, 20, 0.92)' : 'var(--ark-accent-ice-subtle)',
-            border: `1px solid ${state.saveError ? 'var(--ark-danger)' : 'var(--ark-border-accent)'}`,
+            backgroundColor: state.saveError || state.lastAutoSaveError ? 'rgba(42, 16, 20, 0.92)' : 'var(--ark-accent-ice-subtle)',
+            border: `1px solid ${state.saveError || state.lastAutoSaveError ? 'var(--ark-danger)' : 'var(--ark-border-accent)'}`,
             color: 'var(--ark-text-primary)',
           }}
         >
-          {state.saveError ?? feedback}
+          {state.saveError ?? state.lastAutoSaveError ?? feedback}
         </div>
       )}
 
-      {/* 自动存档槽位（含 16:9 截图预留位） */}
+      {/* 自动存档槽位（含 16:9 截图预留位与第07阶段队列状态） */}
       <section className="ark-panel mt-6 grid grid-cols-1 gap-5 p-5 md:grid-cols-12">
         <div
           className="flex aspect-video flex-col items-center justify-center p-4 text-center md:col-span-4"
@@ -172,11 +201,19 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tabular">
               <span style={{ color: 'var(--ark-accent-ice)' }}>AUTO SAVE · SAVE_AUTO</span>
-              <StatusIndicator
-                status={autoSave ? 'normal' : 'missing'}
-                label={autoSave ? '已存档' : '空白槽位'}
-                compact
-              />
+              <div className="flex flex-wrap items-center gap-3">
+                {state.lastAutoSaveReason && (
+                  <span className="text-[11px]" style={{ color: 'var(--ark-text-muted)' }}>
+                    最近触发：{state.lastAutoSaveReason}
+                    {state.lastAutoSaveAt ? ` (${formatTimestamp(state.lastAutoSaveAt)})` : ''}
+                  </span>
+                )}
+                <StatusIndicator
+                  status={autoSave ? 'normal' : 'missing'}
+                  label={autoSave ? '已存档' : '空白槽位'}
+                  compact
+                />
+              </div>
             </div>
             <h2 className="mt-2 text-base font-semibold" style={{ color: 'var(--ark-text-primary)' }}>
               {autoSave ? autoSave.label : '自动存档槽位（空）'}
@@ -198,18 +235,18 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
               </dl>
             ) : (
               <p className="mt-2 text-xs" style={{ color: 'var(--ark-text-secondary)' }}>
-                尚未写入自动存档，点击上方“写入自动存档”即可保存当前进度。
+                尚未写入自动存档，关键节点/选择/探索发现将自动写入，或点击上方“写入自动存档”。
               </p>
             )}
           </div>
 
           {autoSave && (
             <div className="mt-4 flex flex-wrap items-center gap-2 pt-3" style={{ borderTop: '1px solid var(--ark-border-hairline)' }}>
-              <button type="button" onClick={() => void handleLoad(autoSave.saveId)} className="ark-btn ark-btn-primary min-h-[36px]">
+              <button type="button" onClick={() => void handleLoad(autoSave.saveId)} className="ark-btn ark-btn-primary min-h-[36px] whitespace-nowrap shrink-0">
                 <FolderOpen className="h-3.5 w-3.5" />
                 读取存档
               </button>
-              <button type="button" onClick={() => void handleDelete(autoSave.saveId)} className="ark-btn ark-btn-danger min-h-[36px]">
+              <button type="button" onClick={() => void handleDelete(autoSave.saveId)} className="ark-btn ark-btn-danger min-h-[36px] whitespace-nowrap shrink-0">
                 <Trash2 className="h-3.5 w-3.5" />
                 删除
               </button>
@@ -254,6 +291,10 @@ export function SaveLoadPanel({ engine, state }: SaveLoadPanelProps) {
                   {record ? (
                     <div className="mt-2 space-y-1 text-[11px] font-mono-tabular" style={{ color: 'var(--ark-text-secondary)' }}>
                       <p>场景：{record.sceneId}</p>
+                      <p>
+                        探索：{record.exploredHotspots.length} 热点 · {record.discoveredClues?.length ?? 0} 线索 ·{' '}
+                        {record.unlockedArchives.length} 档案
+                      </p>
                       <p>时长：{formatPlayTime(record.playTime)}</p>
                       <p>时间：{formatTimestamp(record.saveTimestamp)}</p>
                     </div>

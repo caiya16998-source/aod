@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
+import { ArrowLeft, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import type { DisplayMode, GraphicsQuality } from '../../game/storage/StorageTypes';
@@ -11,7 +11,7 @@ interface SettingsPanelProps {
 }
 
 export function SettingsPanel({ engine, state }: SettingsPanelProps) {
-  const { settings } = state;
+  const { settings, audio } = state;
   const [isFullscreen, setIsFullscreen] = useState(
     typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false,
   );
@@ -52,11 +52,17 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
     }
   };
 
-  const volumeItems: Array<{ key: 'masterVolume' | 'bgmVolume' | 'ambientVolume' | 'sfxVolume'; label: string }> = [
-    { key: 'masterVolume', label: '主音量' },
-    { key: 'bgmVolume', label: '背景音乐 (BGM)' },
-    { key: 'ambientVolume', label: '环境音效 (Ambient)' },
-    { key: 'sfxVolume', label: '交互与剧情音效 (SFX)' },
+  const channelVolumeItems: Array<{
+    volumeKey: 'bgmVolume' | 'ambientVolume' | 'sfxVolume' | 'voiceVolume' | 'uiVolume';
+    enabledKey: 'bgmEnabled' | 'ambientEnabled' | 'sfxEnabled' | 'voiceEnabled' | 'uiEnabled';
+    label: string;
+    hint: string;
+  }> = [
+    { volumeKey: 'bgmVolume', enabledKey: 'bgmEnabled', label: '背景音乐 (BGM)', hint: '主菜单与章节主题旋律' },
+    { volumeKey: 'ambientVolume', enabledKey: 'ambientEnabled', label: '环境音效 (Ambient)', hint: '江底水声、方舟舱室与风声循环' },
+    { volumeKey: 'sfxVolume', enabledKey: 'sfxEnabled', label: '交互与剧情音效 (SFX)', hint: '镜头转场、线索发现与设备交互' },
+    { volumeKey: 'voiceVolume', enabledKey: 'voiceEnabled', label: '人物语音 (Voice)', hint: '7 名角色独立语音接口（未配音时静默降级）' },
+    { volumeKey: 'uiVolume', enabledKey: 'uiEnabled', label: '界面反馈音 (UI)', hint: '主菜单、存档与系统面板操作确认' },
   ];
 
   const qualityOptions: Array<{ value: GraphicsQuality; label: string }> = [
@@ -69,6 +75,15 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
     { value: 'cinematic_16_9', label: '16:9 电影画幅' },
     { value: 'responsive_fill', label: '自适应铺满视口' },
   ];
+
+  const audioStatusKind = audio.autoplayBlocked ? 'warning' : settings.muted ? 'warning' : 'normal';
+  const audioStatusLabel = audio.autoplayBlocked
+    ? '浏览器限制自动播放 · 等待用户交互激活'
+    : settings.muted
+      ? '主静音已开启'
+      : audio.userUnlocked
+        ? '5 通道音频内核已解锁'
+        : '5 通道音频内核待机';
 
   return (
     <div className="ark-fade-in mx-auto w-full max-w-[960px] px-4 py-7 sm:px-6 lg:px-8">
@@ -91,18 +106,22 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
             type="button"
             onClick={() => {
               engine.resetSettings();
+              void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
               setSavedToast(true);
               window.setTimeout(() => setSavedToast(false), 1600);
             }}
-            className="ark-btn ark-btn-secondary"
+            className="ark-btn ark-btn-secondary whitespace-nowrap shrink-0"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             恢复默认
           </button>
           <button
             type="button"
-            onClick={() => engine.navigateTo('main-menu')}
-            className="ark-btn ark-btn-secondary"
+            onClick={() => {
+              void engine.audioManager.playUiCue('SFX_UI_BACK');
+              engine.navigateTo('main-menu');
+            }}
+            className="ark-btn ark-btn-secondary whitespace-nowrap shrink-0"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             主菜单
@@ -111,31 +130,122 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
       </div>
 
       <div className="mt-6 space-y-5">
-        {/* 音频音量 */}
+        {/* 5 通道音频控制与主静音 */}
         <section className="ark-panel p-5 sm:p-6">
-          <h2 className="text-sm font-semibold" style={{ color: 'var(--ark-text-primary)' }}>
-            音频通道音量
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold" style={{ color: 'var(--ark-text-primary)' }}>
+                音频总控与 5 通道混音
+              </h2>
+              <div className="mt-1.5">
+                <StatusIndicator status={audioStatusKind} label={audioStatusLabel} compact />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {audio.autoplayBlocked && (
+                <button
+                  type="button"
+                  onClick={() => void engine.unlockAudio()}
+                  className="ark-btn ark-btn-primary min-h-[34px] px-3 py-1 text-xs whitespace-nowrap shrink-0"
+                >
+                  <Volume2 className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />
+                  点击激活浏览器音频输出
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const nextMuted = !settings.muted;
+                  applySetting({ muted: nextMuted });
+                  if (!nextMuted) {
+                    void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+                  }
+                }}
+                className={`ark-btn min-h-[34px] px-3 py-1 text-xs whitespace-nowrap shrink-0 ${
+                  settings.muted ? 'ark-btn-primary' : 'ark-btn-secondary'
+                }`}
+              >
+                {settings.muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                {settings.muted ? '已静音 · 点击恢复' : '主静音开关'}
+              </button>
+            </div>
+          </div>
+
           <div className="mt-4 space-y-4">
-            {volumeItems.map((item) => (
-              <label key={item.key} className="block">
-                <div className="flex items-center justify-between text-xs">
-                  <span style={{ color: 'var(--ark-text-secondary)' }}>{item.label}</span>
-                  <span className="font-mono-tabular" style={{ color: 'var(--ark-accent-ice)' }}>
-                    {Math.round(settings[item.key] * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={settings[item.key]}
-                  onChange={(e) => applySetting({ [item.key]: Number(e.target.value) })}
-                  className="mt-2 w-full accent-sky-400"
-                />
-              </label>
-            ))}
+            {/* 主音量 */}
+            <label className="block pb-3" style={{ borderBottom: '1px solid var(--ark-border-hairline)' }}>
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium" style={{ color: 'var(--ark-text-primary)' }}>
+                  主音量 (Master)
+                </span>
+                <span className="font-mono-tabular" style={{ color: 'var(--ark-accent-ice)' }}>
+                  {settings.muted ? '已静音' : `${Math.round(settings.masterVolume * 100)}%`}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={settings.masterVolume}
+                onChange={(e) => applySetting({ masterVolume: Number(e.target.value) })}
+                className="mt-2 w-full accent-sky-400"
+              />
+            </label>
+
+            {/* 5 独立音频通道 */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {channelVolumeItems.map((item) => {
+                const enabled = settings[item.enabledKey];
+                return (
+                  <div
+                    key={item.volumeKey}
+                    className="p-3"
+                    style={{
+                      backgroundColor: 'rgba(6, 11, 20, 0.52)',
+                      border: '1px solid var(--ark-border-hairline)',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <label className="inline-flex cursor-pointer items-center gap-2" style={{ color: 'var(--ark-text-primary)' }}>
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          onChange={(e) => {
+                            applySetting({ [item.enabledKey]: e.target.checked });
+                            if (e.target.checked) {
+                              void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+                            }
+                          }}
+                          className="h-3.5 w-3.5 accent-sky-400"
+                        />
+                        <span>{item.label}</span>
+                      </label>
+                      <span
+                        className="font-mono-tabular"
+                        style={{ color: enabled ? 'var(--ark-accent-ice)' : 'var(--ark-text-muted)' }}
+                      >
+                        {enabled ? `${Math.round(settings[item.volumeKey] * 100)}%` : '已关闭'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px]" style={{ color: 'var(--ark-text-muted)' }}>
+                      {item.hint}
+                    </p>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      disabled={!enabled}
+                      value={settings[item.volumeKey]}
+                      onChange={(e) => applySetting({ [item.volumeKey]: Number(e.target.value) })}
+                      className="mt-2 w-full accent-sky-400 disabled:opacity-45"
+                    />
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
 
@@ -158,7 +268,7 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
                       key={opt.value}
                       type="button"
                       onClick={() => applySetting({ graphicsQuality: opt.value })}
-                      className={`ark-btn min-h-[36px] px-3 py-1 text-xs ${
+                      className={`ark-btn min-h-[36px] px-3 py-1 text-xs whitespace-nowrap shrink-0 ${
                         active ? 'ark-btn-primary' : 'ark-btn-secondary'
                       }`}
                     >
@@ -181,7 +291,7 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
                       key={opt.value}
                       type="button"
                       onClick={() => applySetting({ displayMode: opt.value })}
-                      className={`ark-btn min-h-[36px] px-3 py-1 text-xs ${
+                      className={`ark-btn min-h-[36px] px-3 py-1 text-xs whitespace-nowrap shrink-0 ${
                         active ? 'ark-btn-primary' : 'ark-btn-secondary'
                       }`}
                     >
@@ -208,7 +318,7 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
             <button
               type="button"
               onClick={() => void handleToggleFullscreen()}
-              className="ark-btn ark-btn-secondary self-start sm:self-auto"
+              className="ark-btn ark-btn-secondary self-start whitespace-nowrap shrink-0 sm:self-auto"
             >
               {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
               {isFullscreen ? '退出全屏' : '进入全屏'}
@@ -216,35 +326,65 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
           </div>
         </section>
 
-        {/* 文本与交互预留项 */}
+        {/* 文本节奏与交互设置 */}
         <section className="ark-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold" style={{ color: 'var(--ark-text-primary)' }}>
-              文本与交互设置
+              文本节奏与交互设置
             </h2>
-            <StatusIndicator status="warning" label="逐字演出将在后续阶段启用" compact />
+            <StatusIndicator status="normal" label="逐字演出与自动播放已启用" compact />
           </div>
 
           <div className="mt-4 space-y-4">
-            <label className="block">
-              <div className="flex items-center justify-between text-xs">
-                <span style={{ color: 'var(--ark-text-secondary)' }}>文字显示速度（预留参数）</span>
-                <span className="font-mono-tabular" style={{ color: 'var(--ark-accent-ice)' }}>
-                  {settings.textSpeed} 字/秒
-                </span>
-              </div>
-              <input
-                type="range"
-                min={16}
-                max={80}
-                step={4}
-                value={settings.textSpeed}
-                onChange={(e) => applySetting({ textSpeed: Number(e.target.value) })}
-                className="mt-2 w-full accent-sky-400"
-              />
-            </label>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="block">
+                <div className="flex items-center justify-between text-xs">
+                  <span style={{ color: 'var(--ark-text-secondary)' }}>文字逐字显示速度</span>
+                  <span className="font-mono-tabular" style={{ color: 'var(--ark-accent-ice)' }}>
+                    {settings.textSpeed} 字/秒
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={16}
+                  max={80}
+                  step={4}
+                  value={settings.textSpeed}
+                  onChange={(e) => applySetting({ textSpeed: Number(e.target.value) })}
+                  className="mt-2 w-full accent-sky-400"
+                />
+              </label>
 
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:gap-6">
+              <label className="block">
+                <div className="flex items-center justify-between text-xs">
+                  <span style={{ color: 'var(--ark-text-secondary)' }}>自动播放停顿间隔</span>
+                  <span className="font-mono-tabular" style={{ color: 'var(--ark-accent-ice)' }}>
+                    {(settings.autoPlayDelayMs / 1000).toFixed(1)} 秒
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={600}
+                  max={8000}
+                  step={200}
+                  value={settings.autoPlayDelayMs}
+                  onChange={(e) => applySetting({ autoPlayDelayMs: Number(e.target.value) })}
+                  className="mt-2 w-full accent-sky-400"
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:gap-6">
+              <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs" style={{ color: 'var(--ark-text-primary)' }}>
+                <input
+                  type="checkbox"
+                  checked={settings.autoPlayDefault}
+                  onChange={(e) => applySetting({ autoPlayDefault: e.target.checked })}
+                  className="h-4 w-4 accent-sky-400"
+                />
+                进入章节时默认开启自动播放
+              </label>
+
               <label className="inline-flex cursor-pointer items-center gap-2.5 text-xs" style={{ color: 'var(--ark-text-primary)' }}>
                 <input
                   type="checkbox"

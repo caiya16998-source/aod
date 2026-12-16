@@ -6,6 +6,8 @@ export type ResourceCategory =
   | 'audio_bgm'
   | 'audio_ambient'
   | 'audio_sfx'
+  | 'audio_voice'
+  | 'audio_ui'
   | 'effect'
   | 'ui';
 

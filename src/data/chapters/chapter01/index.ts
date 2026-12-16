@@ -23,5 +23,5 @@ export const CHAPTER_01: ChapterData = {
   povCharacterId: 'CH_LUHENG',
   povMode: 'third_person_limited',
   canonAnchor: '原著第一章：市一医院确诊、玩具邮轮、餐桌方舟对话、跨江大桥坠江与江底巨物接纳。',
-  developmentStatus: 'in_production',
+  developmentStatus: 'playable',
 };

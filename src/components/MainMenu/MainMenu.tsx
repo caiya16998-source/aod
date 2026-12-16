@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BookOpen, FolderArchive, Play, Radio, RotateCcw, Save, Settings } from 'lucide-react';
+import { ArrowRight, BookOpen, FolderArchive, Play, Radio, RotateCcw, Save, Settings, Volume2, VolumeX } from 'lucide-react';
 import { GAME_CONFIG } from '../../game/core/GameConfig';
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
@@ -30,10 +30,12 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
   }, [engine, state.initialized]);
 
   const handleStartNew = () => {
+    void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
     void engine.enterChapter('CH_01', true);
   };
 
   const handleContinue = async () => {
+    void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
     if (latestSave) {
       const ok = await engine.loadSave(latestSave.saveId);
       if (!ok) {
@@ -68,7 +70,10 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
       meta: '第一部九章',
       icon: BookOpen,
       primary: false,
-      onClick: () => engine.navigateTo('chapter-select'),
+      onClick: () => {
+        void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+        engine.navigateTo('chapter-select');
+      },
     },
     {
       id: 'saves',
@@ -76,15 +81,21 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
       meta: latestSave ? '已有存档' : 'IndexedDB',
       icon: Save,
       primary: false,
-      onClick: () => engine.navigateTo('save-load'),
+      onClick: () => {
+        void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+        engine.navigateTo('save-load');
+      },
     },
     {
       id: 'archive',
-      label: '人物档案',
-      meta: `${state.unlockedArchives.length}/${engine.archiveManager.getCount()}`,
+      label: '剧情档案',
+      meta: `${state.unlockedArchives.filter((id) => !id.startsWith('INTERACTION_TEST_')).length}/${engine.archiveManager.listStoryEntries().length}`,
       icon: FolderArchive,
       primary: false,
-      onClick: () => engine.openArchive('character'),
+      onClick: () => {
+        void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+        engine.openArchive('all');
+      },
     },
     {
       id: 'settings',
@@ -92,7 +103,10 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
       meta: state.settings.graphicsQuality.toUpperCase(),
       icon: Settings,
       primary: false,
-      onClick: () => engine.navigateTo('settings'),
+      onClick: () => {
+        void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+        engine.navigateTo('settings');
+      },
     },
   ];
 
@@ -129,12 +143,44 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
             <span>v{GAME_CONFIG.gameVersion}</span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <StatusIndicator status="missing" label="主视觉背景占位运行中" compact />
+            {state.audio.autoplayBlocked && (
+              <button
+                type="button"
+                onClick={() => void engine.unlockAudio()}
+                className="ark-btn ark-btn-primary min-h-[34px] px-3 py-1 text-xs whitespace-nowrap shrink-0"
+              >
+                <Volume2 className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />
+                激活声音
+              </button>
+            )}
             <button
               type="button"
-              onClick={onOpenDiting}
-              className="ark-btn ark-btn-secondary min-h-[34px] px-3 py-1 text-xs"
+              onClick={() => {
+                const nextMuted = !state.settings.muted;
+                engine.updateSettings({ muted: nextMuted });
+                if (!nextMuted) {
+                  void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+                }
+              }}
+              className="ark-btn ark-btn-secondary min-h-[34px] px-2.5 py-1 text-xs whitespace-nowrap shrink-0"
+              title={state.settings.muted ? '取消静音' : '全局静音'}
+              aria-label={state.settings.muted ? '取消静音' : '全局静音'}
+            >
+              {state.settings.muted ? (
+                <VolumeX className="h-3.5 w-3.5" style={{ color: 'var(--ark-status-warning)' }} />
+              ) : (
+                <Volume2 className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+                onOpenDiting();
+              }}
+              className="ark-btn ark-btn-secondary min-h-[34px] px-3 py-1 text-xs whitespace-nowrap shrink-0"
             >
               <Radio className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />
               谛听终端

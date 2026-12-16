@@ -5,6 +5,7 @@ export interface ConditionContext {
   flags: Record<string, string | number | boolean>;
   exploredHotspots: Set<string>;
   unlockedArchives: Set<string>;
+  discoveredClues?: Set<string>;
   completedChapters?: Set<string>;
   choiceHistory: ChoiceRecord[];
 }
@@ -66,14 +67,16 @@ export class ChoiceManager {
     this.lockedChoiceKeys.clear();
   }
 
-  public recordChoice(nodeId: string, option: ChoiceOption): ChoiceRecord | null {
+  public recordChoice(nodeId: string, option: ChoiceOption, chapterId?: string): ChoiceRecord | null {
     if (option.recordChoice === false) {
       return null;
     }
     const record: ChoiceRecord = {
+      chapterId,
       nodeId,
       choiceId: option.choiceId,
       choiceText: option.text,
+      resultFlags: option.setFlags ? { ...option.setFlags } : undefined,
       timestamp: Date.now(),
     };
     this.history.push(record);
@@ -95,6 +98,8 @@ export class ChoiceManager {
         return ctx.exploredHotspots.has(condition.key);
       case 'archive_unlocked':
         return ctx.unlockedArchives.has(condition.key);
+      case 'clue_discovered':
+        return Boolean(ctx.discoveredClues?.has(condition.key));
       case 'choice_made':
         return ctx.choiceHistory.some((entry) => entry.choiceId === condition.key);
       case 'flag': {
