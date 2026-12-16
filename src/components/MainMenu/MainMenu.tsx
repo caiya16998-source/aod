@@ -1,0 +1,232 @@
+import { useEffect, useState } from 'react';
+import { ArrowRight, BookOpen, FolderArchive, Play, Radio, RotateCcw, Save, Settings } from 'lucide-react';
+import { GAME_CONFIG } from '../../game/core/GameConfig';
+import type { GameEngine } from '../../game/core/GameEngine';
+import type { GameStateSnapshot } from '../../game/core/GameState';
+import type { SaveData } from '../../game/storage/StorageTypes';
+import { GameViewport } from '../GameViewport/GameViewport';
+import { StatusIndicator } from '../Hologram';
+
+interface MainMenuProps {
+  engine: GameEngine;
+  state: GameStateSnapshot;
+  onOpenDiting: () => void;
+}
+
+export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
+  const [latestSave, setLatestSave] = useState<SaveData | null>(null);
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void engine.listSaves().then((saves) => {
+      if (active) {
+        setLatestSave(saves.length > 0 ? saves[0] : null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [engine, state.initialized]);
+
+  const handleStartNew = () => {
+    void engine.enterChapter('CH_01', true);
+  };
+
+  const handleContinue = async () => {
+    if (latestSave) {
+      const ok = await engine.loadSave(latestSave.saveId);
+      if (!ok) {
+        setStatusNotice('存档读取异常，已保持在主菜单。');
+      }
+      return;
+    }
+    setStatusNotice('当前尚无本地存档，已进入第一章《最优解》入口。');
+    void engine.enterChapter('CH_01', true);
+  };
+
+  const menuItems = [
+    {
+      id: 'start',
+      label: '开始游戏',
+      meta: '第一章 · 最优解',
+      icon: Play,
+      primary: true,
+      onClick: handleStartNew,
+    },
+    {
+      id: 'continue',
+      label: '继续游戏',
+      meta: latestSave ? `${latestSave.chapterId} · ${latestSave.sceneId}` : '无存档记录',
+      icon: RotateCcw,
+      primary: false,
+      onClick: () => void handleContinue(),
+    },
+    {
+      id: 'chapters',
+      label: '章节选择',
+      meta: '第一部九章',
+      icon: BookOpen,
+      primary: false,
+      onClick: () => engine.navigateTo('chapter-select'),
+    },
+    {
+      id: 'saves',
+      label: '存档管理',
+      meta: latestSave ? '已有存档' : 'IndexedDB',
+      icon: Save,
+      primary: false,
+      onClick: () => engine.navigateTo('save-load'),
+    },
+    {
+      id: 'archive',
+      label: '人物档案',
+      meta: `${state.unlockedArchives.length}/${engine.archiveManager.getCount()}`,
+      icon: FolderArchive,
+      primary: false,
+      onClick: () => engine.openArchive('character'),
+    },
+    {
+      id: 'settings',
+      label: '游戏设置',
+      meta: state.settings.graphicsQuality.toUpperCase(),
+      icon: Settings,
+      primary: false,
+      onClick: () => engine.navigateTo('settings'),
+    },
+  ];
+
+  return (
+    <div
+      className="flex flex-1 flex-col items-center justify-center p-0 sm:p-4 lg:p-6"
+      style={{ backgroundColor: 'var(--ark-bg-letterbox)' }}
+    >
+      {/* 16:9 电影画幅主菜单容器 */}
+      <section
+        className="ark-fade-in relative flex w-full max-w-[1440px] flex-col justify-between overflow-hidden sm:aspect-video sm:min-h-[600px]"
+        style={{
+          backgroundColor: 'var(--ark-bg-abyss)',
+          border: '1px solid var(--ark-border-hairline)',
+          boxShadow: 'var(--ark-shadow-panel)',
+        }}
+        aria-label="主菜单"
+      >
+        {/* 3D 深空占位舞台作为底层电影背景 */}
+        <div className="absolute inset-0 z-0">
+          <GameViewport engine={engine} state={state} mode="backdrop" />
+        </div>
+
+        {/* 顶部低存在感版本与背景占位标注 */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 pt-5 sm:px-10 sm:pt-7">
+          <div
+            className="flex items-center gap-2.5 text-xs font-mono-tabular"
+            style={{ color: 'var(--ark-text-secondary)' }}
+          >
+            <span>{GAME_CONFIG.partLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span>第一至九章</span>
+            <span aria-hidden="true">·</span>
+            <span>v{GAME_CONFIG.gameVersion}</span>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <StatusIndicator status="missing" label="主视觉背景占位运行中" compact />
+            <button
+              type="button"
+              onClick={onOpenDiting}
+              className="ark-btn ark-btn-secondary min-h-[34px] px-3 py-1 text-xs"
+            >
+              <Radio className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />
+              谛听终端
+            </button>
+          </div>
+        </div>
+
+        {/* 中下部电影海报排版与六项核心菜单 */}
+        <div className="relative z-10 flex flex-1 flex-col justify-end px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12">
+          <div className="max-w-xl">
+            <p
+              className="text-xs font-mono-tabular tracking-[0.32em]"
+              style={{ color: 'var(--ark-accent-ice)' }}
+            >
+              {GAME_CONFIG.englishTitle}
+            </p>
+            <h1
+              className="mt-2.5 text-balance font-semibold tracking-[0.14em]"
+              style={{
+                fontSize: 'var(--ark-text-display)',
+                lineHeight: 1.12,
+                color: 'var(--ark-text-primary)',
+              }}
+            >
+              {GAME_CONFIG.gameTitle}
+            </h1>
+            <p
+              className="mt-3 max-w-md text-xs leading-relaxed sm:text-sm"
+              style={{ color: 'var(--ark-text-secondary)' }}
+            >
+              方舟装的从来不是动物，是活下去的念头。从江底五十米的静默巨构，到群星之间的黑色十字架。
+            </p>
+
+            {/* 垂直精简电影菜单 */}
+            <nav className="mt-7 flex max-w-sm flex-col gap-2" aria-label="游戏主菜单操作">
+              {menuItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={item.onClick}
+                    className={`ark-btn group w-full justify-between px-4 py-2.5 text-left ${
+                      item.primary ? 'ark-btn-primary' : 'ark-btn-secondary'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon
+                        className="h-4 w-4 shrink-0"
+                        style={{
+                          color: item.primary ? 'var(--ark-accent-ice)' : 'var(--ark-text-secondary)',
+                        }}
+                      />
+                      <span className="tracking-wider">{item.label}</span>
+                    </span>
+                    <span className="flex items-center gap-2 text-[11px] font-mono-tabular">
+                      <span style={{ color: 'var(--ark-text-muted)' }}>{item.meta}</span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+                        style={{ color: 'var(--ark-accent-ice)' }}
+                      />
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {statusNotice && (
+              <p className="mt-3 text-xs" style={{ color: 'var(--ark-accent-ice)' }}>
+                {statusNotice}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* 底部极简信息行 */}
+        <footer
+          className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-[11px] font-mono-tabular sm:px-10"
+          style={{
+            borderTop: '1px solid var(--ark-border-hairline)',
+            backgroundColor: 'rgba(6, 9, 15, 0.72)',
+            color: 'var(--ark-text-muted)',
+          }}
+        >
+          <span>{GAME_CONFIG.stageLabel}</span>
+          <span>
+            {state.initialized
+              ? `系统已就绪 · 9 章已注册 · ${state.diagnostics.webglSupported ? 'Three.js 3D 视口在线' : '2D 降级模式'}`
+              : '系统初始化中'}
+          </span>
+        </footer>
+      </section>
+    </div>
+  );
+}

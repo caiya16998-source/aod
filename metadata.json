@@ -1,0 +1,6 @@
+{
+  "name": "末日方舟",
+  "description": "《末日方舟》第一部电影化硬科幻网页AVG游戏——基于React、TypeScript与Three.js构建的模块化剧情交互与3D分镜引擎。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

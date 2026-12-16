@@ -1,0 +1,417 @@
+import type { DialogueNode } from '../../game/story/StoryTypes';
+
+/**
+ * 第05阶段独立 CHARACTER_TEST 人物立绘与演出测试套件（CHARACTER_TEST_01 ~ CHARACTER_TEST_07）。
+ * 严格隔离原则：
+ * - 所有测试 ID、节点 ID 均以 `CHARACTER_TEST_` 开头并标记 `isCharacterTest: true`。
+ * - 独立于 ENGINE_TEST 与 SCENE_TEST，绝不写入或污染正式九章剧情、存档进度与解锁状态。
+ */
+
+export const CHARACTER_TEST_IDS = [
+  'CHARACTER_TEST_01',
+  'CHARACTER_TEST_02',
+  'CHARACTER_TEST_03',
+  'CHARACTER_TEST_04',
+  'CHARACTER_TEST_05',
+  'CHARACTER_TEST_06',
+  'CHARACTER_TEST_07',
+] as const;
+
+export type CharacterTestId = (typeof CHARACTER_TEST_IDS)[number];
+
+export interface CharacterTestSuiteMeta {
+  testId: CharacterTestId;
+  shortLabel: string;
+  title: string;
+  summary: string;
+  entryNodeId: string;
+  sceneId: string;
+  isCharacterTest: true;
+}
+
+export const CHARACTER_TEST_SUITES: Record<CharacterTestId, CharacterTestSuiteMeta> = {
+  CHARACTER_TEST_01: {
+    testId: 'CHARACTER_TEST_01',
+    shortLabel: '01 单人物',
+    title: 'CHARACTER_TEST_01 · 单人物显示',
+    summary: '验证陆恒（CH_LUHENG）显示、独立表情切换、隐藏、重新显示及角色 ID 与清单映射。',
+    entryNodeId: 'CHARACTER_TEST_01_NODE_01',
+    sceneId: 'SCENE_TEST_02',
+    isCharacterTest: true,
+  },
+  CHARACTER_TEST_02: {
+    testId: 'CHARACTER_TEST_02',
+    shortLabel: '02 多人物',
+    title: 'CHARACTER_TEST_02 · 多人物同屏',
+    summary: '验证陆恒、念舟、陆浩三人同时在场、独立站位/表情/层级与单独退场互不干扰。',
+    entryNodeId: 'CHARACTER_TEST_02_NODE_01',
+    sceneId: 'SCENE_TEST_02',
+    isCharacterTest: true,
+  },
+  CHARACTER_TEST_03: {
+    testId: 'CHARACTER_TEST_03',
+    shortLabel: '03 入退场',
+    title: 'CHARACTER_TEST_03 · 人物入场与退场',
+    summary: '验证左/右/中入场、左右退出、淡入淡出、平滑移动及跳过演出后精确落位。',
+    entryNodeId: 'CHARACTER_TEST_03_NODE_01',
+    sceneId: 'SCENE_TEST_02',
+    isCharacterTest: true,
+  },
+  CHARACTER_TEST_04: {
+    testId: 'CHARACTER_TEST_04',
+    shortLabel: '04 表情回退',
+    title: 'CHARACTER_TEST_04 · 表情与容错降级',
+    summary: '验证默认表情、多表情切换、缺失表情回退、加载失败降级及连续切换无位置重置。',
+    entryNodeId: 'CHARACTER_TEST_04_NODE_01',
+    sceneId: 'SCENE_TEST_02',
+    isCharacterTest: true,
+  },
+  CHARACTER_TEST_05: {
+    testId: 'CHARACTER_TEST_05',
+    shortLabel: '05 剧情联动',
+    title: 'CHARACTER_TEST_05 · 剧情与镜头联动',
+    summary: '验证剧情节点驱动入场等待、讲话高亮切换、跳过人物演出、镜头联动与逐字并行。',
+    entryNodeId: 'CHARACTER_TEST_05_NODE_01',
+    sceneId: 'SCENE_TEST_02',
+    isCharacterTest: true,
+  },
+  CHARACTER_TEST_06: {
+    testId: 'CHARACTER_TEST_06',
+    shortLabel: '06 特殊人物',
+    title: 'CHARACTER_TEST_06 · 特殊人物与视角保护',
+    summary: '验证陆恒与陆默独立显示、陆羽五岁/十岁独立资源、旺旺宽画幅形态及第六章第一人称视角保护。',
+    entryNodeId: 'CHARACTER_TEST_06_NODE_01',
+    sceneId: 'SCENE_TEST_04',
+    isCharacterTest: true,
+  },
+  CHARACTER_TEST_07: {
+    testId: 'CHARACTER_TEST_07',
+    shortLabel: '07 适配缓存',
+    title: 'CHARACTER_TEST_07 · 分辨率适配与资源缓存',
+    summary: '验证五档分辨率布局参数、图片加载缓存与防重、退出重入及动画清理。',
+    entryNodeId: 'CHARACTER_TEST_07_NODE_01',
+    sceneId: 'SCENE_TEST_01',
+    isCharacterTest: true,
+  },
+};
+
+export const CHARACTER_TEST_VIEWPORT_PRESETS = [
+  { id: '1920x1080', label: '1920×1080', width: 1920, height: 1080 },
+  { id: '1600x900', label: '1600×900', width: 1600, height: 900 },
+  { id: '1366x768', label: '1366×768', width: 1366, height: 768 },
+  { id: 'tablet', label: '平板 768×1024', width: 768, height: 1024 },
+  { id: 'mobile', label: '手机 390×844', width: 390, height: 844 },
+] as const;
+
+export const CHARACTER_TEST_STORY_NODES: DialogueNode[] = [
+  // CHARACTER_TEST_01
+  {
+    nodeId: 'CHARACTER_TEST_01_NODE_01',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_02',
+    nodeType: 'dialogue',
+    kind: 'dialogue',
+    speakerId: 'CH_LUHENG',
+    speakerName: '陆恒 · CHARACTER_TEST_01',
+    text: '【CHARACTER_TEST_01】当前已独立加载陆恒（CH_LUHENG）默认立绘。可使用左上角测试条切换表情、隐藏与重新显示，核验角色 ID 与清单映射。',
+    expression: 'calm',
+    poseId: 'chanyi_default',
+    portraitPosition: 'center',
+    nextNodeId: null,
+    choices: [],
+    conditions: [],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+
+  // CHARACTER_TEST_02
+  {
+    nodeId: 'CHARACTER_TEST_02_NODE_01',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_02',
+    nodeType: 'event',
+    kind: 'system_notice',
+    speakerId: null,
+    speakerName: 'CHARACTER_TEST_02 · 三人同屏',
+    text: '【CHARACTER_TEST_02】陆恒（左）、念舟（中）、陆浩（右）三人独立同屏展示。测试独立表情切换、层级调整与单独隐藏其中一人而不影响其余二人。',
+    expression: 'neutral',
+    portraitPosition: 'offscreen',
+    nextNodeId: null,
+    choices: [],
+    conditions: [],
+    actions: [
+      { type: 'character_clear_all', durationMs: 0 },
+      {
+        type: 'character_show',
+        characterId: 'CH_LUHENG',
+        expression: 'calm',
+        position: 'left',
+        layer: 2,
+        highlightSpeaker: false,
+      },
+      {
+        type: 'character_show',
+        characterId: 'CH_NIANZHOU',
+        expression: 'gentle',
+        position: 'center',
+        layer: 3,
+        highlightSpeaker: false,
+      },
+      {
+        type: 'character_show',
+        characterId: 'CH_LUHAO',
+        expression: 'curious',
+        position: 'right',
+        layer: 2,
+        highlightSpeaker: false,
+      },
+    ],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+
+  // CHARACTER_TEST_03
+  {
+    nodeId: 'CHARACTER_TEST_03_NODE_01',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_02',
+    nodeType: 'event',
+    kind: 'system_notice',
+    speakerId: null,
+    speakerName: 'CHARACTER_TEST_03 · 入场与退场',
+    text: '【CHARACTER_TEST_03】验证左/右/中央入场、左右退出、淡入淡出、位置平滑移动及点击“跳过演出”后的最终状态精确落位。',
+    expression: 'neutral',
+    portraitPosition: 'offscreen',
+    nextNodeId: null,
+    choices: [],
+    conditions: [],
+    actions: [
+      { type: 'character_clear_all', durationMs: 0 },
+      {
+        type: 'character_show',
+        characterId: 'CH_LUHENG',
+        expression: 'serious',
+        position: 'left',
+        enterDirection: 'left',
+        durationMs: 320,
+      },
+      {
+        type: 'character_show',
+        characterId: 'CH_NIANZHOU',
+        expression: 'smile',
+        position: 'right',
+        enterDirection: 'right',
+        durationMs: 320,
+      },
+    ],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+
+  // CHARACTER_TEST_04
+  {
+    nodeId: 'CHARACTER_TEST_04_NODE_01',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_02',
+    nodeType: 'dialogue',
+    kind: 'dialogue',
+    speakerId: 'CH_LUMO',
+    speakerName: '陆默 · CHARACTER_TEST_04',
+    text: '【CHARACTER_TEST_04】当前为陆默（CH_LUMO）表情容错测试：尝试切换不存在于其表情表的表情（如 angry）将自动回退至默认表情 neutral，且不重置位置与缩放。',
+    expression: 'neutral',
+    poseId: 'chanyi_minimal',
+    portraitPosition: 'center',
+    nextNodeId: null,
+    choices: [],
+    conditions: [],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+
+  // CHARACTER_TEST_05（剧情 + 人物等待 + 高亮切换 + 镜头联动 4 步链）
+  {
+    nodeId: 'CHARACTER_TEST_05_NODE_01',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_02',
+    nodeType: 'event',
+    kind: 'dialogue',
+    speakerId: 'CH_LUHENG',
+    speakerName: '陆恒 · 联动 [1/4]',
+    text: '【步骤 1】由 StoryEngine 驱动陆恒从左侧入场并同步触发镜头推进（waitForCompletion=true），演出完成前输入受保护，也可点击“跳过”立即落位。',
+    expression: 'serious',
+    portraitPosition: 'left',
+    nextNodeId: 'CHARACTER_TEST_05_NODE_02',
+    choices: [],
+    conditions: [],
+    shotId: 'SCENE_TEST_02_CLOSEUP_PUSH',
+    waitForCharacter: true,
+    actions: [
+      { type: 'character_clear_all', durationMs: 0 },
+      {
+        type: 'character_show',
+        characterId: 'CH_LUHENG',
+        expression: 'serious',
+        position: 'left',
+        enterDirection: 'left',
+        durationMs: 360,
+        waitForCompletion: true,
+        highlightSpeaker: true,
+      },
+    ],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+  {
+    nodeId: 'CHARACTER_TEST_05_NODE_02',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_02',
+    nodeType: 'dialogue',
+    kind: 'dialogue',
+    speakerId: 'CH_NIANZHOU',
+    speakerName: '念舟 · 联动 [2/4]',
+    text: '【步骤 2】念舟从右侧登场并自动成为当前高亮讲话者，陆恒平滑暗化；逐字播放与表情/镜头切换同时进行且互不冲突。',
+    expression: 'gentle',
+    portraitPosition: 'right',
+    nextNodeId: 'CHARACTER_TEST_05_NODE_03',
+    choices: [],
+    conditions: [],
+    shotId: 'SCENE_TEST_02_MEDIUM_ORBIT',
+    actions: [
+      {
+        type: 'character_show',
+        characterId: 'CH_NIANZHOU',
+        expression: 'gentle',
+        position: 'right',
+        enterDirection: 'right',
+        durationMs: 300,
+        highlightSpeaker: true,
+      },
+    ],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+  {
+    nodeId: 'CHARACTER_TEST_05_NODE_03',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_02',
+    nodeType: 'dialogue',
+    kind: 'dialogue',
+    speakerId: 'CH_LUHENG',
+    speakerName: '陆恒 · 联动 [3/4]',
+    text: '【步骤 3】讲话权切回陆恒并切换为 thoughtful 表情，同时向念舟发送微笑指令；离开本节点时按数据配置执行表情恢复测试。',
+    expression: 'thoughtful',
+    portraitPosition: 'left',
+    resetExpressionOnExit: true,
+    nextNodeId: 'CHARACTER_TEST_05_NODE_04',
+    choices: [],
+    conditions: [],
+    actions: [
+      {
+        type: 'character_expression',
+        characterId: 'CH_NIANZHOU',
+        expression: 'smile',
+      },
+    ],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+  {
+    nodeId: 'CHARACTER_TEST_05_NODE_04',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_02',
+    nodeType: 'narration',
+    kind: 'narration',
+    speakerId: null,
+    speakerName: '旁白 · 联动完成 [4/4]',
+    text: '【步骤 4 · 旁白态】进入旁白节点后自动取消单独讲话高亮、保留人物状态并将镜头交还全景建立视角；本次测试未影响任何正式章节进度。',
+    expression: 'neutral',
+    portraitPosition: 'offscreen',
+    nextNodeId: null,
+    choices: [],
+    conditions: [],
+    shotId: 'SCENE_TEST_02_ESTABLISHING',
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+
+  // CHARACTER_TEST_06
+  {
+    nodeId: 'CHARACTER_TEST_06_NODE_01',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_04',
+    nodeType: 'event',
+    kind: 'pov_shift',
+    speakerId: null,
+    speakerName: 'CHARACTER_TEST_06 · 特殊人物与视角保护',
+    text: '【CHARACTER_TEST_06】验证陆恒/陆默独立同屏、陆羽五岁与十岁独立形态、旺旺白垩纪恐龙人宽画幅立绘，以及第六章第一人称视角下陆默自身立绘防遮挡保护。',
+    expression: 'neutral',
+    portraitPosition: 'offscreen',
+    nextNodeId: null,
+    choices: [],
+    conditions: [],
+    actions: [
+      { type: 'character_clear_all', durationMs: 0 },
+      {
+        type: 'character_show',
+        characterId: 'CH_LUHENG',
+        expression: 'calm',
+        position: 'left',
+        highlightSpeaker: false,
+      },
+      {
+        type: 'character_show',
+        characterId: 'CH_LUYU',
+        poseId: 'age_5',
+        expression: 'curious',
+        position: 'center',
+        highlightSpeaker: false,
+      },
+      {
+        type: 'character_show',
+        characterId: 'CH_WANGWANG',
+        poseId: 'awake_default',
+        expression: 'curious',
+        position: 'right',
+        highlightSpeaker: false,
+      },
+    ],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+
+  // CHARACTER_TEST_07
+  {
+    nodeId: 'CHARACTER_TEST_07_NODE_01',
+    chapterId: 'CH_01',
+    sceneId: 'SCENE_TEST_01',
+    nodeType: 'event',
+    kind: 'system_notice',
+    speakerId: null,
+    speakerName: 'CHARACTER_TEST_07 · 适配与资源缓存',
+    text: '【CHARACTER_TEST_07】用于核验 1920×1080 / 1600×900 / 1366×768 / 平板 / 手机适配布局，以及图片按需缓存、防重复请求与退出后动画和缓存清理。',
+    expression: 'neutral',
+    portraitPosition: 'offscreen',
+    nextNodeId: null,
+    choices: [],
+    conditions: [],
+    actions: [
+      { type: 'character_clear_all', durationMs: 0 },
+      {
+        type: 'character_show',
+        characterId: 'CH_LUHENG',
+        expression: 'calm',
+        position: 'left',
+        highlightSpeaker: false,
+      },
+      {
+        type: 'character_show',
+        characterId: 'CH_SHENHUI',
+        expression: 'gentle',
+        position: 'right',
+        highlightSpeaker: false,
+      },
+    ],
+    unlockArchiveIds: [],
+    isCharacterTest: true,
+  },
+];
