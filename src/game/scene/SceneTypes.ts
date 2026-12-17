@@ -208,6 +208,7 @@ export interface SceneData {
   backgroundType?: 'solid' | 'starfield' | 'abyss' | 'studio';
   backgroundAsset: string;
   scene3DAsset: string;
+  imagePath?: string;
   initialCamera: CameraPreset;
   camera?: CameraPreset;
   cameraSequence: string[];

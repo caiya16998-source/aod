@@ -111,6 +111,20 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
 
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ backgroundColor: 'var(--ark-bg-abyss)' }}>
+      {/* 若当前场景配有正式高清图片路径 (imagePath)，优先以电影级背景图片展示 */}
+      {currentScene?.imagePath && (
+        <div className="absolute inset-0 z-0 overflow-hidden">
+          <img
+            src={currentScene.imagePath}
+            alt={currentScene.sceneName}
+            className="h-full w-full object-cover transition-transform duration-1000"
+            style={{
+              transform: state.isCameraAnimating ? 'scale(1.04)' : 'scale(1.0)',
+            }}
+          />
+        </div>
+      )}
+
       {/* 独立 Three.js WebGL 挂载容器，保持单一渲染器生命周期 */}
       <div
         ref={mountRef}
@@ -120,7 +134,8 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
         onPointerLeave={() => {
           draggingRef.current.active = false;
         }}
-        className={`h-full w-full ${state.firstPersonCamera.active ? 'cursor-grab active:cursor-grabbing' : ''}`}
+        className={`relative z-10 h-full w-full ${state.firstPersonCamera.active ? 'cursor-grab active:cursor-grabbing' : ''}`}
+        style={{ opacity: currentScene?.imagePath ? 0.42 : 1.0 }}
         aria-label="3D 场景视口"
       />
 

@@ -753,16 +753,23 @@ export class SceneManager {
       objectRegistry.set('ENV_STARFIELD', stars);
     }
 
-    // 地面/空间基底
-    const floorStyle = sceneData?.environment?.floorStyle ?? 'grid_platform';
-    if (floorStyle === 'grid_platform') {
-      const floorGroup = this.createGridPlatform(palette.accent);
-      root.add(floorGroup);
-      objectRegistry.set('ENV_FLOOR_PLATFORM', floorGroup);
-    } else if (floorStyle === 'minimal_room') {
-      const room = this.createMinimalWhiteRoom(palette.accent);
-      root.add(room);
-      objectRegistry.set('ENV_MINIMAL_ROOM', room);
+    // 数据驱动或特例化 3D 场景构建（根据用户提供的医院病房与走廊参考图自动生成专用 3D 舞台）
+    if (sceneData?.sceneId === 'SC_HOSPITAL_01') {
+      const hospitalRoom = this.createHospitalWardAndCorridor(palette.accent);
+      root.add(hospitalRoom);
+      objectRegistry.set('ENV_HOSPITAL_WARD_CORRIDOR', hospitalRoom);
+    } else {
+      // 地面/空间基底
+      const floorStyle = sceneData?.environment?.floorStyle ?? 'grid_platform';
+      if (floorStyle === 'grid_platform') {
+        const floorGroup = this.createGridPlatform(palette.accent);
+        root.add(floorGroup);
+        objectRegistry.set('ENV_FLOOR_PLATFORM', floorGroup);
+      } else if (floorStyle === 'minimal_room') {
+        const room = this.createMinimalWhiteRoom(palette.accent);
+        root.add(room);
+        objectRegistry.set('ENV_MINIMAL_ROOM', room);
+      }
     }
 
     // 根据 SceneDefinition.objects 构建声明式对象；未指定时回退为统一占位参考信标
@@ -776,7 +783,7 @@ export class SceneManager {
           animatedGroup = obj;
         }
       }
-    } else {
+    } else if (sceneData?.sceneId !== 'SC_HOSPITAL_01') {
       const beacon = this.createCompositeArkBeacon(palette.accent);
       beacon.position.set(0, 1.55, 0);
       root.add(beacon);
@@ -794,6 +801,118 @@ export class SceneManager {
       animatedGroup,
       objectRegistry,
     };
+  }
+
+  private createHospitalWardAndCorridor(accentHex: number): THREE.Group {
+    const group = new THREE.Group();
+    group.userData = { isPlaceholder: false, generatedFromReference: 'image_3a0104f1.png', label: '市一医院病房与走廊' };
+
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x2a3544, roughness: 0.35, metalness: 0.25 });
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xd8e2ec, roughness: 0.75, metalness: 0.08 });
+    const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.85 });
+    const bedMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.7 });
+    const screenMat = new THREE.MeshStandardMaterial({ color: 0x020617, emissive: 0x0ea5e9, emissiveIntensity: 0.4, roughness: 0.2 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.35, roughness: 0.1, transmission: 0.9 });
+    const mriMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+
+    // 1. Floor
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.1, 14), floorMat);
+    floor.position.set(0, -0.05, 0);
+    floor.receiveShadow = true;
+    group.add(floor);
+
+    // 2. Ward Room Back Wall & Left Wall
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 4, 0.2), wallMat);
+    backWall.position.set(0, 2, -5);
+    backWall.receiveShadow = true;
+    group.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 14), wallMat);
+    leftWall.position.set(-8, 2, 0);
+    leftWall.receiveShadow = true;
+    group.add(leftWall);
+
+    // 3. Hospital Bed (Left Foreground)
+    const bedGroup = new THREE.Group();
+    bedGroup.position.set(-3.2, 0, 0.5);
+
+    const bedBase = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 1.3), metalMat);
+    bedBase.position.y = 0.3;
+    bedBase.castShadow = true;
+    bedGroup.add(bedBase);
+
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.3, 1.2), bedMat);
+    mattress.position.y = 0.75;
+    mattress.castShadow = true;
+    bedGroup.add(mattress);
+
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.18, 1.0), bedMat);
+    pillow.position.set(-0.75, 0.96, 0);
+    bedGroup.add(pillow);
+
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 1.2), new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.8 }));
+    blanket.position.set(0.25, 0.82, 0);
+    bedGroup.add(blanket);
+
+    const headboard = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 1.3), frameMat);
+    headboard.position.set(-1.05, 0.85, 0);
+    bedGroup.add(headboard);
+
+    const footboard = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 1.3), frameMat);
+    footboard.position.set(1.05, 0.72, 0);
+    bedGroup.add(footboard);
+
+    group.add(bedGroup);
+
+    // 4. Bedside Table & Flowers
+    const table = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.75, 0.7), metalMat);
+    table.position.set(-3.2, 0.375, -2.2);
+    group.add(table);
+
+    const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.35, 16), glassMat);
+    vase.position.set(-3.2, 0.92, -2.2);
+    group.add(vase);
+
+    // 5. IV Stand & Monitor
+    const ivPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2), metalMat);
+    ivPole.position.set(-2.0, 1.1, 0.2);
+    group.add(ivPole);
+
+    const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.35, 0.18), screenMat);
+    monitor.position.set(-2.0, 1.5, -0.5);
+    group.add(monitor);
+
+    // 6. MRI Scan Display on Back Wall
+    const mriScreen = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 0.08), mriMat);
+    mriScreen.position.set(0, 2.3, -4.85);
+    group.add(mriScreen);
+
+    // 7. Connecting Doorway & Receding Corridor (Right side)
+    const corridorGroup = new THREE.Group();
+    corridorGroup.position.set(2.5, 0, 0);
+
+    const cFloor = new THREE.Mesh(new THREE.BoxGeometry(8, 0.1, 14), floorMat);
+    cFloor.position.set(4, -0.05, 0);
+    corridorGroup.add(cFloor);
+
+    const cRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.2, 4, 14), wallMat);
+    cRightWall.position.set(8, 2, 0);
+    corridorGroup.add(cRightWall);
+
+    for (let z = -5; z <= 5; z += 3) {
+      const lightMesh = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.05, 0.4), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      lightMesh.position.set(4, 3.9, z);
+      corridorGroup.add(lightMesh);
+
+      const pl = new THREE.PointLight(0xe2e8f0, 0.6, 5);
+      pl.position.set(4, 3.7, z);
+      corridorGroup.add(pl);
+    }
+
+    group.add(corridorGroup);
+
+    return group;
   }
 
   private createStarfield(count: number): THREE.Points {
