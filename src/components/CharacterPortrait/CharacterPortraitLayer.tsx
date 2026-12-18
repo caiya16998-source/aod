@@ -459,30 +459,32 @@ export const CharacterPortraitLayer = memo(function CharacterPortraitLayer({
 
   useEffect(() => {
     const el = stageRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') {
+    if (!el) {
       return;
     }
 
     const updateSize = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width > 0 && rect.height > 0) {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (w > 0 && h > 0) {
         setViewportSize((prev) =>
-          Math.round(prev.width) === Math.round(rect.width) &&
-          Math.round(prev.height) === Math.round(rect.height)
+          Math.round(prev.width) === Math.round(w) &&
+          Math.round(prev.height) === Math.round(h)
             ? prev
-            : { width: rect.width, height: rect.height },
+            : { width: w, height: h },
         );
       }
     };
 
     updateSize();
-    const observer = new ResizeObserver(() => {
-      updateSize();
-    });
-    observer.observe(el);
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSize) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', updateSize);
 
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
+      window.removeEventListener('resize', updateSize);
     };
   }, []);
 

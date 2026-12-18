@@ -59,7 +59,7 @@ export function HoloModal({
         }
       }}
     >
-      <div className={`ark-panel-holo ark-fade-in flex max-h-[86vh] w-full flex-col ${maxWidthClass}`}>
+      <div className={`ark-panel-holo ark-fade-in flex max-h-[90%] w-full flex-col ${maxWidthClass}`}>
         <header
           className="flex items-start justify-between gap-4 px-5 py-4"
           style={{ borderBottom: '1px solid var(--ark-border-hairline)' }}

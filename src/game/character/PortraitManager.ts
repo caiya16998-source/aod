@@ -40,7 +40,20 @@ export function computeResponsivePortraitLayout(
   viewportHeight: number,
 ): ResponsivePortraitLayout {
   const w = Math.max(320, viewportWidth);
-  const h = Math.max(480, viewportHeight);
+  const h = Math.max(240, viewportHeight);
+
+  // 手机横屏高紧凑视口（如 667×375、844×390、932×430）
+  if (w > h && h <= 540) {
+    return {
+      viewportWidth: w,
+      viewportHeight: h,
+      breakpoint: 'mobile',
+      stageScale: 0.96,
+      maxCardWidthPx: Math.round(Math.min(185, Math.max(120, h * 0.44))),
+      bottomClearancePx: Math.min(136, Math.max(108, Math.round(h * 0.33))),
+      slotPercents: { left: 20, center: 50, right: 80 },
+    };
+  }
 
   if (w < 640) {
     return {
@@ -59,8 +72,8 @@ export function computeResponsivePortraitLayout(
       viewportHeight: h,
       breakpoint: 'tablet',
       stageScale: 1.05,
-      maxCardWidthPx: 250,
-      bottomClearancePx: 180,
+      maxCardWidthPx: Math.min(250, Math.round(h * 0.34)),
+      bottomClearancePx: Math.min(176, Math.round(h * 0.25)),
       slotPercents: { left: 21, center: 50, right: 79 },
     };
   }

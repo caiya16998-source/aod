@@ -382,8 +382,19 @@ export class SceneManager {
     const rect = this.container.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
 
-    const normX = (clientX - rect.left) / rect.width;
-    const normY = (clientY - rect.top) / rect.height;
+    const isRotated90 =
+      this.container.clientWidth > 0 &&
+      this.container.clientHeight > 0 &&
+      Math.abs(rect.width - this.container.clientHeight) < 8 &&
+      Math.abs(rect.height - this.container.clientWidth) < 8 &&
+      Math.abs(this.container.clientWidth - this.container.clientHeight) > 20;
+
+    const normX = isRotated90
+      ? (clientY - rect.top) / rect.height
+      : (clientX - rect.left) / rect.width;
+    const normY = isRotated90
+      ? 1 - (clientX - rect.left) / rect.width
+      : (clientY - rect.top) / rect.height;
     const projected = this.projectHotspotsToScreen(this.activeHotspots);
 
     for (const h of this.activeHotspots) {

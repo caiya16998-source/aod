@@ -25,6 +25,7 @@ import { ObservationPanel } from './ObservationPanel';
 interface HotspotOverlayProps {
   engine: GameEngine;
   state: GameStateSnapshot;
+  isCompactLandscape?: boolean;
 }
 
 const VISUAL_STATE_LABELS: Record<HotspotVisualState, string> = {
@@ -93,7 +94,11 @@ function renderHotspotIcon(
  * - 支持触摸屏无 hover 依赖操作；点击未解锁或一次性已完成热点提供克制反馈，杜绝“点击无响应”。
  * - 挂载独立场景观察面板（ObservationPanel）与轻量探索发现回执条。
  */
-export const HotspotOverlay = memo(function HotspotOverlay({ engine, state }: HotspotOverlayProps) {
+export const HotspotOverlay = memo(function HotspotOverlay({
+  engine,
+  state,
+  isCompactLandscape = false,
+}: HotspotOverlayProps) {
   const evaluated = state.evaluatedHotspots;
   const showHints = state.settings.showHotspotHints && !state.activeObservation.open;
   const feedback = state.explorationFeedback;
@@ -200,7 +205,11 @@ export const HotspotOverlay = memo(function HotspotOverlay({ engine, state }: Ho
       {feedback && !state.activeObservation.open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="ark-panel-holo ark-fade-in absolute right-3 bottom-[204px] z-30 w-[min(400px,calc(100%-1.5rem))] p-3.5 sm:right-5 sm:bottom-[214px]"
+          className={`ark-panel-holo ark-fade-in absolute right-3 z-30 w-[min(400px,calc(100%-1.5rem))] overflow-y-auto ${
+            isCompactLandscape
+              ? 'bottom-[136px] max-h-[48%] p-3'
+              : 'bottom-[204px] p-3.5 sm:right-5 sm:bottom-[214px]'
+          }`}
           role="status"
           aria-live="polite"
         >

@@ -35,7 +35,7 @@
    - Render 线上 Static Site 生产环境 Edge CDN 缓存命中率、实际 Brotli 压缩比及外网地域 TTFB。
    - 实体 iOS（Safari / 微信）与 Android（Chrome / 手机浏览器）真机 GPU 合成满帧率与触控续航表现。
 2. **关于 Render 部署失败（参考用户提供的构建日志）**：
-   - 原 Render 服务采用 Web Service + `bun install --frozen-lockfile`，因移除 `@types/express` 后未同步更新 `bun.lock` 报错。建议在 Render 控制台新建或切换为 **Static Site**（直接使用已生成的 `/render.yaml` 与 `/public/_headers`，`Build Command: npm ci && npm run build`，`Publish Directory: dist`），无需安装 `bun` 即可秒级静态分发与生效 HTTP 缓存头。
+   - 原 Render 服务采用 Web Service + `bun install --frozen-lockfile`，因移除 `@types/express` 后未同步更新 `bun.lock` 报错；改为 Static Site 后 Render 会自动执行 `bun install`，**Build Command** 直接填 `npm run build`（或 `npm install --legacy-peer-deps && npm run build`）即可，**Publish Directory** 设为 `dist`。
 3. **待用户确认的无损体验外高收益瘦身项**：
    - 14 张 `*_avatar.webp` / `*_thumbnail.webp` 当前为 `1600×2500`–`2048×2048`（合计 `4.77 MB`），若后续确认按实际显示尺寸裁剪至 `320–512px`，可再减体积约 **`4.4 MB`**。
 

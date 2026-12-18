@@ -16,9 +16,15 @@ interface GameViewportProps {
   engine: GameEngine;
   state: GameStateSnapshot;
   mode?: 'gameplay' | 'backdrop';
+  isCompactLandscape?: boolean;
 }
 
-export const GameViewport = memo(function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportProps) {
+export const GameViewport = memo(function GameViewport({
+  engine,
+  state,
+  mode = 'gameplay',
+  isCompactLandscape = false,
+}: GameViewportProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef<{ active: boolean; moved: boolean; lastX: number; lastY: number }>({
     active: false,
@@ -59,7 +65,12 @@ export const GameViewport = memo(function GameViewport({ engine, state, mode = '
       }
       draggingRef.current.lastX = e.clientX;
       draggingRef.current.lastY = e.clientY;
-      engine.adjustFirstPersonLook(-dx * 0.28, -dy * 0.22);
+      const isCssRotated =
+        typeof document !== 'undefined' &&
+        document.documentElement.dataset.arkLandscapeRotated === 'true';
+      const localDx = isCssRotated ? dy : dx;
+      const localDy = isCssRotated ? -dx : dy;
+      engine.adjustFirstPersonLook(-localDx * 0.28, -localDy * 0.22);
       return;
     }
     engine.handleViewportPointerMove(e.clientX, e.clientY);
@@ -170,7 +181,9 @@ export const GameViewport = memo(function GameViewport({ engine, state, mode = '
           {/* 左上：占位标记、SYSTEM_TEST / INTERACTION_TEST / SCENE_TEST / CHARACTER_TEST 独立测试控制条 */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute top-14 left-4 z-20 flex max-w-[min(620px,calc(100%-2rem))] flex-col gap-1.5"
+            className={`absolute left-4 z-20 flex max-w-[min(620px,calc(100%-2rem))] flex-col gap-1.5 ${
+              isCompactLandscape ? 'top-11' : 'top-14'
+            }`}
           >
             {(state.isSystemTestMode ||
               state.isInteractionTestMode ||
@@ -232,11 +245,13 @@ export const GameViewport = memo(function GameViewport({ engine, state, mode = '
           {/* 右上：镜头切换条与演出跳过按钮 */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="absolute top-14 right-4 z-20 flex flex-col items-end gap-1.5"
+            className={`absolute right-4 z-20 flex flex-col items-end gap-1.5 ${
+              isCompactLandscape ? 'top-11' : 'top-14'
+            }`}
           >
             {shots.length > 0 && (
               <div
-                className="flex max-w-[min(460px,calc(100vw-2rem))] flex-wrap items-center justify-end gap-1 p-1"
+                className="flex max-w-[min(460px,calc(100%-2rem))] flex-wrap items-center justify-end gap-1 p-1"
                 style={{
                   backgroundColor: 'var(--ark-panel-muted)',
                   border: '1px solid var(--ark-border-hairline)',

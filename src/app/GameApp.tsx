@@ -3,6 +3,7 @@ import type { ScreenRouteId } from './routes/screenRoutes';
 import { MainMenu } from '../components/MainMenu/MainMenu';
 import { GAME_CONFIG } from '../game/core/GameConfig';
 import { useGameEngine } from '../hooks/useGameEngine';
+import { useTouchLandscapeShell } from '../hooks/useTouchLandscapeShell';
 
 const GameplayStage = lazy(() =>
   import('../components/GameViewport/GameplayStage').then((m) => ({ default: m.GameplayStage })),
@@ -39,6 +40,7 @@ const SECONDARY_NAV_LINKS: Array<{ id: ScreenRouteId; label: string }> = [
 
 export function GameApp() {
   const { engine, state } = useGameEngine();
+  const touchShell = useTouchLandscapeShell();
   const [logOpen, setLogOpen] = useState(false);
   const [ditingOpen, setDitingOpen] = useState(false);
   const [probeOpen, setProbeOpen] = useState(false);
@@ -116,13 +118,15 @@ export function GameApp() {
 
   return (
     <div
-      className="flex min-h-screen flex-col"
+      className="ark-app-shell flex min-h-screen flex-col"
       style={{ backgroundColor: 'var(--ark-bg-abyss)', color: 'var(--ark-text-primary)' }}
     >
       {/* 仅在章节/档案/存档/设置等辅助界面显示精简三区导航顶栏；主菜单与剧情视口保持电影级全沉浸 */}
       {showSecondaryHeader && (
         <header
-          className="sticky top-0 z-40 flex h-14 items-center justify-between gap-6 px-4 sm:px-6 lg:px-8"
+          className={`sticky top-0 z-40 flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 ${
+            touchShell.isCompactLandscape ? 'h-11' : 'h-14'
+          }`}
           style={{
             backgroundColor: 'rgba(6, 9, 15, 0.94)',
             borderBottom: '1px solid var(--ark-border-hairline)',
@@ -167,11 +171,13 @@ export function GameApp() {
         </header>
       )}
 
-      <main className="flex flex-1 flex-col">
+      <main className={`flex flex-1 flex-col ${touchShell.isTouchDevice ? 'min-h-0' : ''}`}>
         {isMainMenu && (
           <MainMenu
             engine={engine}
             state={state}
+            isTouchViewport={touchShell.isTouchDevice}
+            isCompactLandscape={touchShell.isCompactLandscape}
             onOpenDiting={() => setDitingOpen(true)}
           />
         )}
@@ -202,6 +208,8 @@ export function GameApp() {
             <GameplayStage
               engine={engine}
               state={state}
+              isTouchViewport={touchShell.isTouchDevice}
+              isCompactLandscape={touchShell.isCompactLandscape}
               finaleOpen={finaleOpen}
               isPart1FinaleReady={isPart1FinaleReady}
               onStageClick={handleGameplayStageClick}

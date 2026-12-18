@@ -7,7 +7,7 @@
 ## 一、 静态托管配置 (Render Static Site)
 - **Repository**：连接您的 GitHub 仓库。
 - **Branch**：`main` 或发布分支。
-- **Build Command**：`npm run build`
+- **Build Command**：`npm run build`（Render 检测到 `bun.lock` 会自动先安装依赖；若需手动安装请用 `npm install --legacy-peer-deps && npm run build`）
 - **Publish Directory**：`dist`
 
 ---

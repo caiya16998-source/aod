@@ -7,6 +7,7 @@ import type { GameStateSnapshot } from '../../game/core/GameState';
 interface Part1FinaleOverlayProps {
   engine: GameEngine;
   state: GameStateSnapshot;
+  isCompactLandscape?: boolean;
   onReturnToScene: () => void;
 }
 
@@ -17,7 +18,12 @@ const FINALE_IMAGE_PATH = '/assets/scenes/ch09/SC_MAIN_MENU_BG.webp';
  * 玩家在第九章最终节点（NODE_CH09_END）点击画面或终章按钮后进入，
  * 展示地球、升空方舟与群星间黑色十字架母舰的完整全景。
  */
-export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1FinaleOverlayProps) {
+export function Part1FinaleOverlay({
+  engine,
+  state,
+  isCompactLandscape = false,
+  onReturnToScene,
+}: Part1FinaleOverlayProps) {
   const [hideOverlayText, setHideOverlayText] = useState(false);
   const [imageLoadError, setImageLoadError] = useState(false);
 
@@ -88,7 +94,11 @@ export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1Fina
       />
 
       {/* 顶部栏：章节完结标识与纯画面观赏切换 */}
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 pt-5 sm:px-10 sm:pt-7">
+      <div
+        className={`relative z-10 flex flex-wrap items-center justify-between gap-3 ${
+          isCompactLandscape ? 'px-5 pt-3' : 'px-6 pt-5 sm:px-10 sm:pt-7'
+        }`}
+      >
         <div
           className={`flex items-center gap-2.5 text-xs font-mono-tabular transition-opacity duration-300 ${
             hideOverlayText ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -144,11 +154,11 @@ export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1Fina
 
       {/* 中下部电影排版：直接呼应开始界面的标题与核心台词 */}
       <div
-        className={`relative z-10 flex flex-1 flex-col justify-end px-6 py-8 transition-opacity duration-300 sm:px-10 sm:py-10 lg:px-14 lg:py-12 ${
-          hideOverlayText ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
+        className={`relative z-10 flex min-h-0 flex-1 flex-col justify-end overflow-y-auto transition-opacity duration-300 ${
+          isCompactLandscape ? 'px-5 py-3' : 'px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12'
+        } ${hideOverlayText ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
       >
-        <div className="max-w-xl">
+        <div className={isCompactLandscape ? 'max-w-2xl' : 'max-w-xl'}>
           <p
             className="text-xs font-mono-tabular tracking-[0.32em]"
             style={{ color: 'var(--ark-accent-ice)' }}
@@ -156,7 +166,7 @@ export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1Fina
             {GAME_CONFIG.englishTitle}
           </p>
           <h2
-            className="mt-2.5 text-balance font-semibold tracking-[0.14em]"
+            className={`${isCompactLandscape ? 'mt-1.5' : 'mt-2.5'} text-balance font-semibold tracking-[0.14em]`}
             style={{
               fontSize: 'var(--ark-text-display)',
               lineHeight: 1.12,
@@ -166,33 +176,38 @@ export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1Fina
             {GAME_CONFIG.gameTitle}
           </h2>
           <p
-            className="mt-3 max-w-md text-xs leading-relaxed sm:text-sm"
+            className={`${isCompactLandscape ? 'mt-1.5' : 'mt-3'} max-w-md text-xs leading-relaxed sm:text-sm`}
             style={{ color: 'var(--ark-text-primary)' }}
           >
             方舟装的从来不是动物，是活下去的念头……
           </p>
 
           <div
-            className="mt-5 max-w-md pt-4 text-xs leading-relaxed sm:text-sm"
+            className={`${isCompactLandscape ? 'mt-2.5 pt-2.5' : 'mt-5 pt-4'} max-w-md text-xs leading-relaxed sm:text-sm`}
             style={{
               borderTop: '1px solid var(--ark-border-hairline)',
               color: 'var(--ark-text-secondary)',
             }}
           >
             <p>方舟穿过云层，向群星之间那座等待已久的黑色十字架飞去。</p>
-            <p className="mt-1.5 font-medium" style={{ color: 'var(--ark-accent-ice)' }}>
+            <p className="mt-1 font-medium" style={{ color: 'var(--ark-accent-ice)' }}>
               ——《末日方舟》第一部 完。
             </p>
           </div>
 
-          <nav className="mt-7 flex flex-wrap items-center gap-2.5" aria-label="终幕导航">
+          <nav
+            className={`${isCompactLandscape ? 'mt-3 gap-2' : 'mt-7 gap-2.5'} flex flex-wrap items-center`}
+            aria-label="终幕导航"
+          >
             <button
               type="button"
               onClick={() => {
                 void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
                 engine.navigateTo('main-menu');
               }}
-              className="ark-btn ark-btn-primary whitespace-nowrap shrink-0"
+              className={`ark-btn ark-btn-primary whitespace-nowrap shrink-0 ${
+                isCompactLandscape ? 'min-h-[32px] px-3 py-1 text-xs' : ''
+              }`}
             >
               <Home className="h-4 w-4" style={{ color: 'var(--ark-accent-ice)' }} />
               <span>返回主菜单</span>
@@ -204,7 +219,9 @@ export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1Fina
                 void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
                 engine.navigateTo('chapter-select');
               }}
-              className="ark-btn ark-btn-secondary whitespace-nowrap shrink-0"
+              className={`ark-btn ark-btn-secondary whitespace-nowrap shrink-0 ${
+                isCompactLandscape ? 'min-h-[32px] px-3 py-1 text-xs' : ''
+              }`}
             >
               <BookOpen className="h-4 w-4" style={{ color: 'var(--ark-text-secondary)' }} />
               <span>章节选择</span>
@@ -216,7 +233,9 @@ export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1Fina
                 void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
                 engine.openArchive('all');
               }}
-              className="ark-btn ark-btn-secondary whitespace-nowrap shrink-0"
+              className={`ark-btn ark-btn-secondary whitespace-nowrap shrink-0 ${
+                isCompactLandscape ? 'min-h-[32px] px-3 py-1 text-xs' : ''
+              }`}
             >
               <FolderArchive className="h-4 w-4" style={{ color: 'var(--ark-text-secondary)' }} />
               <span>剧情档案</span>
@@ -225,7 +244,9 @@ export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1Fina
             <button
               type="button"
               onClick={onReturnToScene}
-              className="ark-btn ark-btn-ghost whitespace-nowrap shrink-0"
+              className={`ark-btn ark-btn-ghost whitespace-nowrap shrink-0 ${
+                isCompactLandscape ? 'min-h-[32px] px-3 py-1 text-xs' : ''
+              }`}
             >
               <ArrowLeft className="h-4 w-4" />
               <span>回到终幕对话</span>
@@ -236,9 +257,9 @@ export function Part1FinaleOverlay({ engine, state, onReturnToScene }: Part1Fina
 
       {/* 底部信息行：与主菜单底部结构呼应 */}
       <footer
-        className={`relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-[11px] font-mono-tabular transition-opacity duration-300 sm:px-10 ${
-          hideOverlayText ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
+        className={`relative z-10 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono-tabular transition-opacity duration-300 ${
+          isCompactLandscape ? 'px-5 py-2' : 'px-6 py-3.5 sm:px-10'
+        } ${hideOverlayText ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
         style={{
           borderTop: '1px solid var(--ark-border-hairline)',
           backgroundColor: 'rgba(6, 9, 15, 0.72)',

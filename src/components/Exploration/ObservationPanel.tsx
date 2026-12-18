@@ -89,7 +89,7 @@ export function ObservationPanel({ engine, state }: ObservationPanelProps) {
       }}
     >
       <div
-        className="ark-panel-holo ark-fade-in flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden"
+        className="ark-panel-holo ark-fade-in flex max-h-[90%] w-full max-w-3xl flex-col overflow-hidden"
         style={{ backgroundColor: 'rgba(8, 12, 21, 0.96)' }}
         onClick={(e) => e.stopPropagation()}
       >

@@ -248,3 +248,49 @@ body,
     transition: none;
   }
 }
+
+/* ==========================================================================
+ * 平板与手机端自动横屏最大化适配层
+ * ========================================================================== */
+html[data-ark-touch='true'],
+html[data-ark-touch='true'] body,
+html[data-ark-touch='true'] #root {
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html[data-ark-touch='true'] .ark-app-shell {
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+html[data-ark-landscape-rotated='true'] .ark-app-shell {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  min-height: 0;
+  transform: rotate(90deg) translateY(-100%);
+  transform-origin: top left;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+html[data-ark-compact-landscape='true'] {
+  --ark-text-display: clamp(1.6rem, 3.6vw, 2.25rem);
+  --ark-text-h1: clamp(1.15rem, 2.2vw, 1.45rem);
+}
+
+html[data-ark-compact-landscape='true'] .ark-btn {
+  min-height: 36px;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+}
+

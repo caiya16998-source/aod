@@ -17,6 +17,7 @@ import type { DialogueNode, DialoguePlaybackState } from '../../game/story/Story
 interface DialogueBoxProps {
   engine: GameEngine;
   state: GameStateSnapshot;
+  isCompactLandscape?: boolean;
   onOpenLog: () => void;
   onFinalChapterEndAction?: () => void;
 }
@@ -67,7 +68,13 @@ const DialogueTypewriterText = memo(function DialogueTypewriterText({
  * - 条件选择项（支持隐藏与置灰展示）
  * - 剧情异常与独立 ENGINE_TEST 状态提示
  */
-export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog, onFinalChapterEndAction }: DialogueBoxProps) {
+export const DialogueBox = memo(function DialogueBox({
+  engine,
+  state,
+  isCompactLandscape = false,
+  onOpenLog,
+  onFinalChapterEndAction,
+}: DialogueBoxProps) {
   const node = state.currentNode;
   const nodeType = node ? resolveNodeType(node) : 'narration';
   const isNarration = !node || node.speakerId === null || nodeType === 'narration' || nodeType === 'event';
@@ -140,8 +147,12 @@ export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog,
             : '节点末尾';
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-[56px] z-20 px-3 sm:bottom-[60px] sm:px-6">
-      <div className="pointer-events-auto mx-auto flex w-full max-w-[1040px] flex-col gap-2">
+    <div
+      className={`pointer-events-none absolute inset-x-0 z-20 ${
+        isCompactLandscape ? 'bottom-[44px] px-2.5' : 'bottom-[56px] px-3 sm:bottom-[60px] sm:px-6'
+      }`}
+    >
+      <div className={`pointer-events-auto mx-auto flex w-full max-w-[1040px] flex-col ${isCompactLandscape ? 'gap-1.5' : 'gap-2'}`}>
         {/* 独立 ENGINE_TEST 标识条 */}
         {state.isEngineTestMode && (
           <div
@@ -223,7 +234,7 @@ export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog,
 
         {/* 主对话面板 */}
         <div
-          className="ark-panel px-4 py-3.5 sm:px-6 sm:py-4"
+          className={`ark-panel ${isCompactLandscape ? 'px-3.5 py-2' : 'px-4 py-3.5 sm:px-6 sm:py-4'}`}
           style={{
             backgroundColor: isNarration ? 'rgba(8, 12, 20, 0.88)' : 'var(--ark-panel-bg)',
             borderColor: isNarration ? 'var(--ark-border-hairline)' : 'var(--ark-border-strong)',
@@ -268,7 +279,9 @@ export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog,
                 <button
                   type="button"
                   onClick={() => engine.toggleAutoPlay()}
-                  className="ark-btn ark-btn-ghost min-h-[30px] px-2 py-0.5 text-[11px]"
+                  className={`ark-btn ark-btn-ghost px-2 py-0.5 text-[11px] ${
+                    isCompactLandscape ? 'min-h-[26px]' : 'min-h-[30px]'
+                  }`}
                   title="开启自动播放"
                 >
                   <Play className="h-3 w-3" />
@@ -283,7 +296,9 @@ export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog,
                         ? engine.resumeAutoPlay()
                         : engine.pauseAutoPlay('玩家手动暂停')
                     }
-                    className="ark-btn ark-btn-secondary min-h-[30px] px-2 py-0.5 text-[11px]"
+                    className={`ark-btn ark-btn-secondary px-2 py-0.5 text-[11px] ${
+                      isCompactLandscape ? 'min-h-[26px]' : 'min-h-[30px]'
+                    }`}
                     title={state.dialogueAutoPlayPaused ? '恢复自动播放' : '暂停自动播放'}
                   >
                     {state.dialogueAutoPlayPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
@@ -292,7 +307,9 @@ export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog,
                   <button
                     type="button"
                     onClick={() => engine.toggleAutoPlay()}
-                    className="ark-btn ark-btn-ghost min-h-[30px] px-2 py-0.5 text-[11px]"
+                    className={`ark-btn ark-btn-ghost px-2 py-0.5 text-[11px] ${
+                      isCompactLandscape ? 'min-h-[26px]' : 'min-h-[30px]'
+                    }`}
                     title="停止自动播放"
                   >
                     <Square className="h-2.5 w-2.5" />
@@ -304,7 +321,9 @@ export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog,
               <button
                 type="button"
                 onClick={onOpenLog}
-                className="ark-btn ark-btn-ghost min-h-[30px] px-2 py-0.5 text-[11px]"
+                className={`ark-btn ark-btn-ghost px-2 py-0.5 text-[11px] ${
+                  isCompactLandscape ? 'min-h-[26px]' : 'min-h-[30px]'
+                }`}
               >
                 <History className="h-3 w-3" />
                 <span>回看</span>
@@ -314,7 +333,9 @@ export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog,
                 type="button"
                 onClick={handlePrimaryButtonClick}
                 disabled={!canAdvance && !canContinueChapter}
-                className="ark-btn ark-btn-primary min-h-[30px] px-3 py-0.5 text-xs"
+                className={`ark-btn ark-btn-primary px-3 py-0.5 text-xs ${
+                  isCompactLandscape ? 'min-h-[26px]' : 'min-h-[30px]'
+                }`}
               >
                 <span>{advanceLabel}</span>
                 {(canAdvance || canContinueChapter) && (
@@ -345,9 +366,13 @@ export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog,
                   ? '点击进入第一部终幕画面'
                   : '点击推进下一句对话'
             }
-            className={`mt-2.5 min-h-[48px] max-h-[96px] overflow-y-auto text-sm leading-relaxed select-none sm:text-[15px] ${
-              isNarration ? 'text-center' : 'text-left'
-            } ${canAdvance || isFinalPartEndReady ? 'cursor-pointer' : 'cursor-default'}`}
+            className={`overflow-y-auto select-none ${
+              isCompactLandscape
+                ? 'mt-1.5 min-h-[34px] max-h-[60px] text-[13px] leading-snug'
+                : 'mt-2.5 min-h-[48px] max-h-[96px] text-sm leading-relaxed sm:text-[15px]'
+            } ${isNarration ? 'text-center' : 'text-left'} ${
+              canAdvance || isFinalPartEndReady ? 'cursor-pointer' : 'cursor-default'
+            }`}
             style={{ color: 'var(--ark-text-primary)' }}
           >
             <DialogueTypewriterText

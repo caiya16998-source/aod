@@ -3,6 +3,7 @@ import { ArrowLeft, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from 'lu
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import type { DisplayMode, GraphicsQuality } from '../../game/storage/StorageTypes';
+import { tryLockLandscapeOrientation } from '../../hooks/useTouchLandscapeShell';
 import { StatusIndicator } from '../Hologram/StatusIndicator';
 
 interface SettingsPanelProps {
@@ -44,6 +45,7 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
     try {
       if (!document.fullscreenElement) {
         await document.documentElement.requestFullscreen();
+        tryLockLandscapeOrientation();
       } else {
         await document.exitFullscreen();
       }

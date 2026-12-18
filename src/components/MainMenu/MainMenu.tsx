@@ -8,6 +8,8 @@ import type { SaveData } from '../../game/storage/StorageTypes';
 interface MainMenuProps {
   engine: GameEngine;
   state: GameStateSnapshot;
+  isTouchViewport?: boolean;
+  isCompactLandscape?: boolean;
   onOpenDiting: () => void;
 }
 
@@ -15,7 +17,13 @@ const prefetchGameplay = () => {
   void import('../GameViewport/GameplayStage');
 };
 
-export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
+export function MainMenu({
+  engine,
+  state,
+  isTouchViewport = false,
+  isCompactLandscape = false,
+  onOpenDiting,
+}: MainMenuProps) {
   const [latestSave, setLatestSave] = useState<SaveData | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
@@ -114,16 +122,22 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
 
   return (
     <div
-      className="flex flex-1 flex-col items-center justify-center p-0 sm:p-4 lg:p-6"
+      className={`flex flex-1 flex-col items-center justify-center ${
+        isTouchViewport ? 'min-h-0 p-0' : 'p-0 sm:p-4 lg:p-6'
+      }`}
       style={{ backgroundColor: 'var(--ark-bg-letterbox)' }}
     >
-      {/* 16:9 电影画幅主菜单容器 */}
+      {/* 16:9 电影画幅主菜单容器（平板及手机端自动横屏最大化铺满） */}
       <section
-        className="ark-fade-in relative flex w-full max-w-[1440px] flex-col justify-between overflow-hidden sm:aspect-video sm:min-h-[600px]"
+        className={`ark-fade-in relative flex w-full flex-col justify-between overflow-hidden ${
+          isTouchViewport
+            ? 'h-full flex-1 max-w-none'
+            : 'max-w-[1440px] sm:aspect-video sm:min-h-[600px]'
+        }`}
         style={{
           backgroundColor: 'var(--ark-bg-abyss)',
-          border: '1px solid var(--ark-border-hairline)',
-          boxShadow: 'var(--ark-shadow-panel)',
+          border: isTouchViewport ? 'none' : '1px solid var(--ark-border-hairline)',
+          boxShadow: isTouchViewport ? 'none' : 'var(--ark-shadow-panel)',
         }}
         aria-label="主菜单"
       >
@@ -146,7 +160,11 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
         </div>
 
         {/* 顶部低存在感版本与背景占位标注 */}
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 pt-5 sm:px-10 sm:pt-7">
+        <div
+          className={`relative z-10 flex flex-wrap items-center justify-between gap-3 ${
+            isCompactLandscape ? 'px-5 pt-2.5' : 'px-6 pt-5 sm:px-10 sm:pt-7'
+          }`}
+        >
           <div
             className="flex items-center gap-2.5 text-xs font-mono-tabular"
             style={{ color: 'var(--ark-text-secondary)' }}
@@ -203,78 +221,109 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
         </div>
 
         {/* 中下部电影海报排版与六项核心菜单 */}
-        <div className="relative z-10 flex flex-1 flex-col justify-end px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12">
-          <div className="max-w-xl">
-            <p
-              className="text-xs font-mono-tabular tracking-[0.32em]"
-              style={{ color: 'var(--ark-accent-ice)' }}
-            >
-              {GAME_CONFIG.englishTitle}
-            </p>
-            <h1
-              className="mt-2.5 text-balance font-semibold tracking-[0.14em]"
-              style={{
-                fontSize: 'var(--ark-text-display)',
-                lineHeight: 1.12,
-                color: 'var(--ark-text-primary)',
-              }}
-            >
-              {GAME_CONFIG.gameTitle}
-            </h1>
-            <p
-              className="mt-3 max-w-md text-xs leading-relaxed sm:text-sm"
-              style={{ color: 'var(--ark-text-secondary)' }}
-            >
-              方舟装的从来不是动物，是活下去的念头……
-            </p>
-
-            {/* 垂直精简电影菜单 */}
-            <nav className="mt-7 flex max-w-sm flex-col gap-2" aria-label="游戏主菜单操作">
-              {menuItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={item.onClick}
-                    onMouseEnter={item.id === 'start' || item.id === 'continue' ? prefetchGameplay : undefined}
-                    onFocus={item.id === 'start' || item.id === 'continue' ? prefetchGameplay : undefined}
-                    className={`ark-btn group w-full justify-between px-4 py-2.5 text-left ${
-                      item.primary ? 'ark-btn-primary' : 'ark-btn-secondary'
-                    }`}
-                  >
-                    <span className="flex items-center gap-3">
-                      <Icon
-                        className="h-4 w-4 shrink-0"
-                        style={{
-                          color: item.primary ? 'var(--ark-accent-ice)' : 'var(--ark-text-secondary)',
-                        }}
-                      />
-                      <span className="tracking-wider">{item.label}</span>
-                    </span>
-                    <span className="flex items-center gap-2 text-[11px] font-mono-tabular">
-                      <span style={{ color: 'var(--ark-text-muted)' }}>{item.meta}</span>
-                      <ArrowRight
-                        className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
-                        style={{ color: 'var(--ark-accent-ice)' }}
-                      />
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            {statusNotice && (
-              <p className="mt-3 text-xs" style={{ color: 'var(--ark-accent-ice)' }}>
-                {statusNotice}
+        <div
+          className={`relative z-10 flex flex-1 flex-col ${
+            isCompactLandscape
+              ? 'justify-center px-5 py-2'
+              : 'justify-end px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12'
+          }`}
+        >
+          <div
+            className={
+              isCompactLandscape
+                ? 'grid w-full grid-cols-12 items-end gap-5'
+                : 'max-w-xl'
+            }
+          >
+            <div className={isCompactLandscape ? 'col-span-5' : undefined}>
+              <p
+                className="text-xs font-mono-tabular tracking-[0.32em]"
+                style={{ color: 'var(--ark-accent-ice)' }}
+              >
+                {GAME_CONFIG.englishTitle}
               </p>
-            )}
+              <h1
+                className={`text-balance font-semibold tracking-[0.14em] ${
+                  isCompactLandscape ? 'mt-1.5' : 'mt-2.5'
+                }`}
+                style={{
+                  fontSize: 'var(--ark-text-display)',
+                  lineHeight: 1.12,
+                  color: 'var(--ark-text-primary)',
+                }}
+              >
+                {GAME_CONFIG.gameTitle}
+              </h1>
+              <p
+                className={`max-w-md leading-relaxed ${
+                  isCompactLandscape ? 'mt-2 text-xs' : 'mt-3 text-xs sm:text-sm'
+                }`}
+                style={{ color: 'var(--ark-text-secondary)' }}
+              >
+                方舟装的从来不是动物，是活下去的念头……
+              </p>
+            </div>
+
+            <div className={isCompactLandscape ? 'col-span-7' : undefined}>
+              {/* 垂直精简电影菜单（手机横屏自动排为紧凑双列，零滚动铺满） */}
+              <nav
+                className={
+                  isCompactLandscape
+                    ? 'grid grid-cols-2 gap-2'
+                    : 'mt-7 flex max-w-sm flex-col gap-2'
+                }
+                aria-label="游戏主菜单操作"
+              >
+                {menuItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={item.onClick}
+                      onMouseEnter={item.id === 'start' || item.id === 'continue' ? prefetchGameplay : undefined}
+                      onFocus={item.id === 'start' || item.id === 'continue' ? prefetchGameplay : undefined}
+                      className={`ark-btn group w-full justify-between text-left ${
+                        isCompactLandscape ? 'px-3 py-2' : 'px-4 py-2.5'
+                      } ${item.primary ? 'ark-btn-primary' : 'ark-btn-secondary'}`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon
+                          className="h-4 w-4 shrink-0"
+                          style={{
+                            color: item.primary ? 'var(--ark-accent-ice)' : 'var(--ark-text-secondary)',
+                          }}
+                        />
+                        <span className="truncate tracking-wider">{item.label}</span>
+                      </span>
+                      <span className="flex items-center gap-1.5 text-[11px] font-mono-tabular shrink-0">
+                        {!isCompactLandscape && (
+                          <span style={{ color: 'var(--ark-text-muted)' }}>{item.meta}</span>
+                        )}
+                        <ArrowRight
+                          className="h-3.5 w-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+                          style={{ color: 'var(--ark-accent-ice)' }}
+                        />
+                      </span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {statusNotice && (
+                <p className="mt-2 text-xs" style={{ color: 'var(--ark-accent-ice)' }}>
+                  {statusNotice}
+                </p>
+              )}
+            </div>
           </div>
         </div>
 
         {/* 底部极简信息行 */}
         <footer
-          className="relative z-10 flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 text-[11px] font-mono-tabular sm:px-10"
+          className={`relative z-10 flex flex-wrap items-center justify-between gap-3 text-[11px] font-mono-tabular ${
+            isCompactLandscape ? 'px-5 py-2' : 'px-6 py-3.5 sm:px-10'
+          }`}
           style={{
             borderTop: '1px solid var(--ark-border-hairline)',
             backgroundColor: 'rgba(6, 9, 15, 0.72)',
