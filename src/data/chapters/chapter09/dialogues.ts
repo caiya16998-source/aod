@@ -375,7 +375,7 @@ export const CHAPTER09_DIALOGUE_NODES: DialogueNode[] = [
     choices: [],
     conditions: [],
     actions: CH09_ACTIONS_ENTER_PACIFIC,
-    shotId: CHAPTER09_SHOT_IDS.ascentWide,
+    shotId: CHAPTER09_SHOT_IDS.pacificWide,
     unlockArchiveIds: [],
     waitForScene: true,
     autoSaveCheckpoint: true,

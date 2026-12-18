@@ -49,8 +49,21 @@ export default defineConfig(() => {
             if (id.includes('node_modules/lucide-react')) {
               return 'lucide-vendor';
             }
-            if (id.includes('/src/data/chapters/') || id.includes('/src/data/archives/')) {
-              return 'story-data';
+            if (
+              id.includes('engineTest') ||
+              id.includes('sceneTest') ||
+              id.includes('characterTest') ||
+              id.includes('interactionTest') ||
+              id.includes('systemTest')
+            ) {
+              return 'test-suites';
+            }
+            const chapterMatch = id.match(/\/src\/data\/chapters\/(chapter0[1-9])\//);
+            if (chapterMatch) {
+              return chapterMatch[1];
+            }
+            if (id.includes('/src/data/archives/')) {
+              return 'archives-data';
             }
           },
         },

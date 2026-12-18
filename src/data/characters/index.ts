@@ -31,8 +31,8 @@ function buildCharacterManifest(params: {
   const primaryDefaultAssetId = `${characterId}_${defaultExpression}_${defaultPose}`;
 
   for (const pose of poses) {
-    const w = pose.width ?? 1024;
-    const h = pose.height ?? 1536;
+    const w = pose.width ?? 1200;
+    const h = pose.height ?? 1800;
     const poseFallbackId = `${characterId}_${defaultExpression}_${pose.poseId}`;
 
     for (const exp of expressions) {
@@ -113,8 +113,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'chanyi_default',
           stageVariant: '重生船长蝉衣',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUHENG_calm_chanyi_default.webp',
           expressionFiles: {
             calm: 'CH_LUHENG_calm_chanyi_default.webp',
@@ -132,8 +132,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'pre_rebirth',
           stageVariant: '坠江前三十五岁',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUHENG_calm_pre_rebirth.webp',
           expressionFiles: {
             calm: 'CH_LUHENG_calm_pre_rebirth.webp',
@@ -151,8 +151,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'pacific_casual',
           stageVariant: '太平洋常服',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUHENG_calm_pacific_casual.webp',
         },
       ],
@@ -236,8 +236,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'chanyi_minimal',
           stageVariant: '极简白衣',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUMO_neutral_chanyi_minimal.webp',
           expressionFiles: {
             neutral: 'CH_LUMO_neutral_chanyi_minimal.webp',
@@ -250,8 +250,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'neural_pilot',
           stageVariant: '神经链路驾驶态',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUMO_focused_neural_pilot.webp',
           expressionFiles: {
             focused: 'CH_LUMO_focused_neural_pilot.webp',
@@ -277,7 +277,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultExpression: 'neutral',
     defaultPose: 'chanyi_minimal',
     defaultPosition: 'right',
-    defaultScale: 0.99,
+    defaultScale: 1,
     availableExpressions: ['neutral', 'calm', 'serious', 'focused', 'thoughtful'],
     availablePoses: ['chanyi_minimal', 'neural_pilot'],
     assetStatus: 'ready',
@@ -318,8 +318,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'trench_wine_red',
           stageVariant: '酒红风衣人形终端',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_NIANZHOU_gentle_trench_wine_red.webp',
           expressionFiles: {
             gentle: 'CH_NIANZHOU_gentle_trench_wine_red.webp',
@@ -335,8 +335,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'pacific_summer',
           stageVariant: '太平洋海面常服',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_NIANZHOU_smile_pacific_summer.webp',
         },
       ],
@@ -365,7 +365,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultExpression: 'calm',
     defaultPose: 'trench_wine_red',
     defaultPosition: 'right',
-    defaultScale: 0.98,
+    defaultScale: 1,
     availableExpressions: [
       'neutral',
       'calm',
@@ -414,8 +414,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'chanyi_youth',
           stageVariant: '十二三岁少年蝉衣',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUHAO_curious_chanyi_youth.webp',
           expressionFiles: {
             curious: 'CH_LUHAO_curious_chanyi_youth.webp',
@@ -431,8 +431,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'swim_casual',
           stageVariant: '太平洋海面泳装常服',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUHAO_happy_swim_casual.webp',
         },
       ],
@@ -461,7 +461,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultExpression: 'curious',
     defaultPose: 'chanyi_youth',
     defaultPosition: 'center',
-    defaultScale: 0.9,
+    defaultScale: 1,
     availableExpressions: [
       'neutral',
       'happy',
@@ -480,7 +480,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
       ageStage: '十二三岁少年形态',
       speciesOrForm: '人类 · 独立培育童年人格',
       defaultAnchorY: 0,
-      frameWidthRatio: 0.94,
+      frameWidthRatio: 1,
       narrativeNotes: '与陆恒现实中的儿子陆羽（CH_LUYU）分属不同人物。',
     },
     clothingId: 'chanyi_youth',
@@ -510,8 +510,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'home_daily',
           stageVariant: '第一章居家日常',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_SHENHUI_gentle_home_daily.webp',
           expressionFiles: {
             gentle: 'CH_SHENHUI_gentle_home_daily.webp',
@@ -527,8 +527,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'five_years_later',
           stageVariant: '第四章五年后',
-          width: 1024,
-          height: 1536,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_SHENHUI_gentle_five_years_later.webp',
           expressionFiles: {
             gentle: 'CH_SHENHUI_gentle_five_years_later.webp',
@@ -557,7 +557,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultExpression: 'gentle',
     defaultPose: 'home_daily',
     defaultPosition: 'right',
-    defaultScale: 0.97,
+    defaultScale: 1,
     availableExpressions: ['neutral', 'gentle', 'smile', 'worried', 'sad', 'tired', 'melancholy', 'serious'],
     availablePoses: ['home_daily', 'five_years_later'],
     assetStatus: 'ready',
@@ -567,7 +567,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
       ageStage: '陆恒之妻（跨越五年变化）',
       speciesOrForm: '人类 · 地表家庭主线',
       defaultAnchorY: 0,
-      frameWidthRatio: 0.98,
+      frameWidthRatio: 1,
     },
     clothingId: 'home_daily',
     position: 'right',
@@ -596,24 +596,24 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'age_5',
           stageVariant: '五岁阶段（第一章）',
-          width: 860,
-          height: 1320,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUYU_curious_age_5.webp',
           note: '陆羽五岁幼童形态（与十岁形态严格隔离）',
         },
         {
           poseId: 'age_5_toy_ship',
           stageVariant: '五岁阶段 · 手持白色玩具邮轮',
-          width: 860,
-          height: 1320,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUYU_curious_age_5_toy_ship.webp',
           note: '陆羽五岁持玩具邮轮特殊姿态',
         },
         {
           poseId: 'age_10',
           stageVariant: '十岁阶段（第三/四章）',
-          width: 920,
-          height: 1460,
+          width: 1200,
+          height: 1800,
           defaultFile: 'CH_LUYU_calm_age_10.webp',
           expressionFiles: {
             calm: 'CH_LUYU_calm_age_10.webp',
@@ -654,7 +654,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
       ageStage: '五岁（CH01）/ 十岁（CH03-04）分阶段资源',
       speciesOrForm: '人类 · 陆恒之子',
       defaultAnchorY: 0,
-      frameWidthRatio: 0.88,
+      frameWidthRatio: 1,
       narrativeNotes: '严格区分五岁与十岁两套独立姿态与比例资源，绝不可与陆浩（CH_LUHAO）混淆。',
     },
     clothingId: 'age_5',
@@ -684,8 +684,8 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'awake_default',
           stageVariant: '白垩纪棘龙科浅水形态 · 站姿',
-          width: 1280,
-          height: 1600,
+          width: 1488,
+          height: 1800,
           defaultFile: 'CH_WANGWANG_curious_awake_default.webp',
           expressionFiles: {
             curious: 'CH_WANGWANG_curious_awake_default.webp',
@@ -702,16 +702,16 @@ export const PART1_CHARACTERS: CharacterData[] = [
         {
           poseId: 'holding_bone_shard',
           stageVariant: '紧握石化骨片姿态',
-          width: 1280,
-          height: 1600,
+          width: 1488,
+          height: 1800,
           defaultFile: 'CH_WANGWANG_thoughtful_holding_bone_shard.webp',
           note: '旺旺紧握石化骨片特殊剧情姿态',
         },
         {
           poseId: 'museum_gaze',
           stageVariant: '博物馆回望白垩纪浅滩',
-          width: 1280,
-          height: 1600,
+          width: 1488,
+          height: 1800,
           defaultFile: 'CH_WANGWANG_curious_museum_gaze.webp',
           note: '旺旺博物馆凝视姿态',
         },
@@ -730,7 +730,7 @@ export const PART1_CHARACTERS: CharacterData[] = [
     defaultExpression: 'curious',
     defaultPose: 'awake_default',
     defaultPosition: 'right',
-    defaultScale: 1.06,
+    defaultScale: 1,
     availableExpressions: ['neutral', 'curious', 'surprised', 'gentle', 'happy', 'fear', 'sad', 'thoughtful'],
     availablePoses: ['awake_default', 'holding_bone_shard', 'museum_gaze'],
     assetStatus: 'ready',

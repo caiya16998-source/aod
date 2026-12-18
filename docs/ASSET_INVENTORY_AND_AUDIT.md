@@ -38,8 +38,8 @@
 
 ### 3.3 音频资源状态核对（共 36 条注册轨道）
 - **BGM（10 条注册，对应 3 个 MP3 文件，`status: 'loaded'`）**：
-  - 主菜单及第 1–3 章：`/assets/audio/bgm/where_we_keep_the_light.mp3`（`4,233,963 B`）
-  - 第 4–6 章：`/assets/audio/bgm/where_the_tide_ends.mp3`（`4,204,497 B`）
+  - 主菜单及第 4–6 章：`/assets/audio/bgm/where_the_tide_ends.mp3`（`4,204,497 B`）
+  - 第 1–3 章：`/assets/audio/bgm/where_we_keep_the_light.mp3`（`4,233,963 B`）
   - 第 7–9 章：`/assets/audio/bgm/measure_of_the_deep.mp3`（`4,322,988 B`）
 - **未制作预留通道（26 条，`status: 'missing'`，静默安全降级）**：
   - Ambient 环境音 9 条（`AMB_*`）

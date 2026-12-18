@@ -115,6 +115,7 @@ export class CameraManager {
 
   private activeTransition: ActiveShotTransition | null = null;
   private externalLoopActive = false;
+  private onActivityWake: (() => void) | null = null;
 
   private firstPersonState: CameraFirstPersonState = {
     active: false,
@@ -137,6 +138,32 @@ export class CameraManager {
 
   public setExternalLoopActive(active: boolean): void {
     this.externalLoopActive = active;
+  }
+
+  public setActivityWakeHandler(handler: (() => void) | null): void {
+    this.onActivityWake = handler;
+  }
+
+  public needsFrameUpdate(): boolean {
+    if (this.activeTransition || this.firstPersonState.active) {
+      return true;
+    }
+    if (this.currentShot) {
+      const motion = this.currentShot.movement?.type ?? this.currentShot.cameraMotion;
+      if (motion === 'orbit_slow' || motion === 'handheld_subtle') {
+        return true;
+      }
+    }
+    const eps = 0.002;
+    return (
+      Math.abs(this.position.x - this.desiredPosition.x) > eps ||
+      Math.abs(this.position.y - this.desiredPosition.y) > eps ||
+      Math.abs(this.position.z - this.desiredPosition.z) > eps ||
+      Math.abs(this.currentLookAt.x - this.desiredTarget.x) > eps ||
+      Math.abs(this.currentLookAt.y - this.desiredTarget.y) > eps ||
+      Math.abs(this.currentLookAt.z - this.desiredTarget.z) > eps ||
+      Math.abs(this.fov - this.desiredFov) > 0.05
+    );
   }
 
   public getCameraState(): CameraSnapshot {
@@ -189,6 +216,8 @@ export class CameraManager {
       this.position = vecClone(this.desiredPosition);
       this.currentLookAt = vecClone(this.desiredTarget);
       this.fov = this.desiredFov;
+    } else {
+      this.onActivityWake?.();
     }
   }
 
@@ -303,6 +332,7 @@ export class CameraManager {
     }
 
     this.activeTransition = transition;
+    this.onActivityWake?.();
     return promise;
   }
 
@@ -354,6 +384,7 @@ export class CameraManager {
       this.currentLookAt = vecClone(this.desiredTarget);
       this.fov = this.desiredFov;
     }
+    this.onActivityWake?.();
   }
 
   public exitFirstPersonMode(): void {
@@ -373,6 +404,8 @@ export class CameraManager {
     this.desiredTarget = lookTarget;
     if (!this.externalLoopActive) {
       this.currentLookAt = vecClone(lookTarget);
+    } else {
+      this.onActivityWake?.();
     }
     return this.getFirstPersonState();
   }
@@ -398,6 +431,8 @@ export class CameraManager {
     if (immediate || !this.externalLoopActive) {
       this.position = vecClone(this.desiredPosition);
       this.currentLookAt = vecClone(this.desiredTarget);
+    } else {
+      this.onActivityWake?.();
     }
     return this.getFirstPersonState();
   }

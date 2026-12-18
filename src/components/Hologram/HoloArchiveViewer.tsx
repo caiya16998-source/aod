@@ -63,6 +63,8 @@ export function HoloArchiveViewer({ entry, unlocked, engine, onClose }: HoloArch
                     : '/assets/scenes/ch01/SC_HOSPITAL_01.webp')
                 }
                 alt={entry.title}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 draggable={false}
                 className="max-h-60 w-auto object-contain select-none shadow-xl"

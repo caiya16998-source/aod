@@ -270,11 +270,18 @@ export class PortraitAssetLoader {
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.onload = () => {
-        resolve({
-          ok: true,
-          width: img.naturalWidth || entry.width,
-          height: img.naturalHeight || entry.height,
-        });
+        const finalize = () => {
+          resolve({
+            ok: true,
+            width: img.naturalWidth || entry.width,
+            height: img.naturalHeight || entry.height,
+          });
+        };
+        if (typeof img.decode === 'function') {
+          void img.decode().then(finalize, finalize);
+        } else {
+          finalize();
+        }
       };
       img.onerror = () => {
         resolve({ ok: false, error: `立绘资源加载失败（404 或解码异常）：${entry.src}` });

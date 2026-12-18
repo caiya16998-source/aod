@@ -48,6 +48,10 @@ export class AudioAssetLoader {
     this.customLoader = loader;
   }
 
+  public hasCustomLoader(): boolean {
+    return this.customLoader !== null;
+  }
+
   public getCached(audioId: string): LoadedAudioAsset | undefined {
     return this.cache.get(audioId) ?? this.missingAssets.get(audioId);
   }
@@ -301,7 +305,7 @@ export class AudioAssetLoader {
     }
 
     try {
-      const response = await fetch(src);
+      const response = await fetch(src, { priority: 'low' } as RequestInit);
       if (response.status === 404 || response.status === 410) {
         return {
           ok: false,
@@ -329,7 +333,7 @@ export class AudioAssetLoader {
 
       const arrayBuffer = await response.arrayBuffer();
       if (audioContext && typeof audioContext.decodeAudioData === 'function') {
-        const decoded = await audioContext.decodeAudioData(arrayBuffer.slice(0));
+        const decoded = await audioContext.decodeAudioData(arrayBuffer);
         return {
           ok: true,
           buffer: decoded,

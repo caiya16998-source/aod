@@ -4,13 +4,16 @@ import { GAME_CONFIG } from '../../game/core/GameConfig';
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import type { SaveData } from '../../game/storage/StorageTypes';
-import { GameViewport } from '../GameViewport/GameViewport';
 
 interface MainMenuProps {
   engine: GameEngine;
   state: GameStateSnapshot;
   onOpenDiting: () => void;
 }
+
+const prefetchGameplay = () => {
+  void import('../GameViewport/GameplayStage');
+};
 
 export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
   const [latestSave, setLatestSave] = useState<SaveData | null>(null);
@@ -124,9 +127,22 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
         }}
         aria-label="主菜单"
       >
-        {/* 3D 深空占位舞台作为底层电影背景 */}
-        <div className="absolute inset-0 z-0">
-          <GameViewport engine={engine} state={state} mode="backdrop" />
+        {/* 主菜单电影视觉背景（首屏最高优先级直出，不阻塞于游戏场景与剧情包） */}
+        <div className="absolute inset-0 z-0 overflow-hidden" style={{ backgroundColor: 'var(--ark-bg-abyss)' }}>
+          <img
+            src="/assets/scenes/ch09/SC_MAIN_MENU_BG.webp"
+            alt="深空轨域·黑色十字架母舰主视觉背景"
+            fetchPriority="high"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+          <div
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(95deg, rgba(6,9,15,0.92) 0%, rgba(6,9,15,0.68) 44%, rgba(6,9,15,0.28) 100%)',
+            }}
+          />
         </div>
 
         {/* 顶部低存在感版本与背景占位标注 */}
@@ -209,7 +225,7 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
               className="mt-3 max-w-md text-xs leading-relaxed sm:text-sm"
               style={{ color: 'var(--ark-text-secondary)' }}
             >
-              方舟装的从来不是动物，是活下去的念头。从江底五十米的静默巨构，到群星之间的黑色十字架。
+              方舟装的从来不是动物，是活下去的念头……
             </p>
 
             {/* 垂直精简电影菜单 */}
@@ -221,6 +237,8 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
                     key={item.id}
                     type="button"
                     onClick={item.onClick}
+                    onMouseEnter={item.id === 'start' || item.id === 'continue' ? prefetchGameplay : undefined}
+                    onFocus={item.id === 'start' || item.id === 'continue' ? prefetchGameplay : undefined}
                     className={`ark-btn group w-full justify-between px-4 py-2.5 text-left ${
                       item.primary ? 'ark-btn-primary' : 'ark-btn-secondary'
                     }`}

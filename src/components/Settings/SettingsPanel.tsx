@@ -3,7 +3,7 @@ import { ArrowLeft, Maximize2, Minimize2, RotateCcw, Volume2, VolumeX } from 'lu
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import type { DisplayMode, GraphicsQuality } from '../../game/storage/StorageTypes';
-import { StatusIndicator } from '../Hologram';
+import { StatusIndicator } from '../Hologram/StatusIndicator';
 
 interface SettingsPanelProps {
   engine: GameEngine;

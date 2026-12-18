@@ -1,15 +1,12 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import type { ScreenRouteId } from './routes/screenRoutes';
-import { CharacterPortraitLayer } from '../components/CharacterPortrait/CharacterPortraitLayer';
-import { DialogueBox } from '../components/DialogueBox/DialogueBox';
-import { HotspotOverlay } from '../components/Exploration/HotspotOverlay';
-import { GameplayBottomBar } from '../components/GameViewport/GameplayBottomBar';
-import { GameplayTopBar } from '../components/GameViewport/GameplayTopBar';
-import { GameViewport } from '../components/GameViewport/GameViewport';
 import { MainMenu } from '../components/MainMenu/MainMenu';
 import { GAME_CONFIG } from '../game/core/GameConfig';
 import { useGameEngine } from '../hooks/useGameEngine';
 
+const GameplayStage = lazy(() =>
+  import('../components/GameViewport/GameplayStage').then((m) => ({ default: m.GameplayStage })),
+);
 const ArchivePanel = lazy(() =>
   import('../components/Archive/ArchivePanel').then((m) => ({ default: m.ArchivePanel })),
 );
@@ -45,6 +42,7 @@ export function GameApp() {
   const [logOpen, setLogOpen] = useState(false);
   const [ditingOpen, setDitingOpen] = useState(false);
   const [probeOpen, setProbeOpen] = useState(false);
+  const [finaleOpen, setFinaleOpen] = useState(false);
 
   useEffect(() => {
     if (state.requestedHologramPanel === 'diting') {
@@ -59,6 +57,62 @@ export function GameApp() {
   const isMainMenu = state.activeScreen === 'main-menu';
   const isGameplay = state.activeScreen === 'gameplay';
   const showSecondaryHeader = !isMainMenu && !isGameplay;
+
+  const isAnyTestMode = Boolean(
+    state.isEngineTestMode ||
+      state.isSceneTestMode ||
+      state.isCharacterTestMode ||
+      state.isInteractionTestMode ||
+      state.isSystemTestMode,
+  );
+  const isFinalChapterEndNode = Boolean(
+    isGameplay && state.currentNode?.nodeId === 'NODE_CH09_END' && !isAnyTestMode,
+  );
+  const isPart1FinaleReady = Boolean(
+    isFinalChapterEndNode &&
+      !state.isPresentationLocked &&
+      state.dialoguePlaybackState !== 'typing' &&
+      !state.activeObservation.open &&
+      !logOpen &&
+      !ditingOpen &&
+      !probeOpen,
+  );
+
+  useEffect(() => {
+    if (!isFinalChapterEndNode && finaleOpen) {
+      setFinaleOpen(false);
+    }
+  }, [finaleOpen, isFinalChapterEndNode]);
+
+  const handleOpenFinale = () => {
+    if (!isPart1FinaleReady || finaleOpen) return;
+    void engine.audioManager.playUiCue('SFX_UI_CONFIRM');
+    void engine.audioManager.playBgm('BGM_MAIN_MENU');
+    setFinaleOpen(true);
+  };
+
+  const handleCloseFinale = () => {
+    void engine.audioManager.playUiCue('SFX_UI_BACK');
+    const currentScene = engine.sceneManager.getCurrentScene();
+    if (currentScene?.musicId) {
+      void engine.audioManager.playBgm(currentScene.musicId);
+    }
+    setFinaleOpen(false);
+  };
+
+  const handleGameplayStageClick = () => {
+    if (!isFinalChapterEndNode || finaleOpen || state.isPresentationLocked || state.activeObservation.open) {
+      return;
+    }
+    if (logOpen || ditingOpen || probeOpen) {
+      return;
+    }
+    if (state.dialoguePlaybackState === 'typing') {
+      engine.revealDialogueImmediately();
+      return;
+    }
+    handleOpenFinale();
+  };
 
   return (
     <div
@@ -138,58 +192,26 @@ export function GameApp() {
         )}
 
         {isGameplay && (
-          <div
-            className="flex flex-1 flex-col items-center justify-center p-0 sm:p-3 lg:p-4"
-            style={{ backgroundColor: 'var(--ark-bg-letterbox)' }}
+          <Suspense
+            fallback={
+              <div className="flex flex-1 items-center justify-center p-12 text-xs font-mono-tabular" style={{ color: 'var(--ark-text-muted)' }}>
+                正在载入剧情视口...
+              </div>
+            }
           >
-            <div
-              className={`ark-fade-in relative w-full overflow-hidden ${
-                state.settings.displayMode === 'cinematic_16_9'
-                  ? 'max-w-[1440px] min-h-[580px] sm:aspect-video'
-                  : 'h-screen min-h-[580px]'
-              }`}
-              style={{
-                backgroundColor: 'var(--ark-bg-abyss)',
-                border: '1px solid var(--ark-border-hairline)',
-                boxShadow: 'var(--ark-shadow-panel)',
-              }}
-            >
-              {/* 1. 主场景高清图片视口区域 */}
-              <GameViewport engine={engine} state={state} mode="gameplay" />
-
-              {/* 2. 顶部低存在感信息栏 */}
-              <GameplayTopBar
-                engine={engine}
-                state={state}
-                onOpenDiting={() => setDitingOpen(true)}
-                onOpenProbe={() => setProbeOpen(true)}
-              />
-
-              {/* 3. 2D 人物立绘区域 */}
-              <CharacterPortraitLayer
-                engine={engine}
-                portraits={state.activePortraits}
-                reducedMotion={state.settings.reducedMotion}
-              />
-
-              {/* 4. 场景探索热点区域 */}
-              <HotspotOverlay engine={engine} state={state} />
-
-              {/* 5. 电影化对话框区域 */}
-              <DialogueBox
-                engine={engine}
-                state={state}
-                onOpenLog={() => setLogOpen(true)}
-              />
-
-              {/* 6. 底部弱化功能栏 */}
-              <GameplayBottomBar
-                engine={engine}
-                state={state}
-                onOpenLog={() => setLogOpen(true)}
-              />
-            </div>
-          </div>
+            <GameplayStage
+              engine={engine}
+              state={state}
+              finaleOpen={finaleOpen}
+              isPart1FinaleReady={isPart1FinaleReady}
+              onStageClick={handleGameplayStageClick}
+              onOpenLog={() => setLogOpen(true)}
+              onOpenDiting={() => setDitingOpen(true)}
+              onOpenProbe={() => setProbeOpen(true)}
+              onOpenFinale={handleOpenFinale}
+              onCloseFinale={handleCloseFinale}
+            />
+          </Suspense>
         )}
       </main>
 

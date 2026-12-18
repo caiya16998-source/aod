@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   BookOpen,
   Check,
@@ -92,7 +93,7 @@ function renderHotspotIcon(
  * - 支持触摸屏无 hover 依赖操作；点击未解锁或一次性已完成热点提供克制反馈，杜绝“点击无响应”。
  * - 挂载独立场景观察面板（ObservationPanel）与轻量探索发现回执条。
  */
-export function HotspotOverlay({ engine, state }: HotspotOverlayProps) {
+export const HotspotOverlay = memo(function HotspotOverlay({ engine, state }: HotspotOverlayProps) {
   const evaluated = state.evaluatedHotspots;
   const showHints = state.settings.showHotspotHints && !state.activeObservation.open;
   const feedback = state.explorationFeedback;
@@ -148,7 +149,10 @@ export function HotspotOverlay({ engine, state }: HotspotOverlayProps) {
                   onMouseLeave={() => engine.setHoveredHotspot(null)}
                   onFocus={() => engine.setHoveredHotspot(hotspot.hotspotId)}
                   onBlur={() => engine.setHoveredHotspot(null)}
-                  onClick={() => engine.triggerHotspot(hotspot.hotspotId)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    engine.triggerHotspot(hotspot.hotspotId);
+                  }}
                   style={{
                     backgroundColor: bgColor,
                     border: `1px solid ${borderColor}`,
@@ -195,6 +199,7 @@ export function HotspotOverlay({ engine, state }: HotspotOverlayProps) {
       {/* 探索发现 / 档案解锁 / 状态回执条（克制呈现，不遮挡主要角色与剧情区） */}
       {feedback && !state.activeObservation.open && (
         <div
+          onClick={(e) => e.stopPropagation()}
           className="ark-panel-holo ark-fade-in absolute right-3 bottom-[204px] z-30 w-[min(400px,calc(100%-1.5rem))] p-3.5 sm:right-5 sm:bottom-[214px]"
           role="status"
           aria-live="polite"
@@ -254,4 +259,4 @@ export function HotspotOverlay({ engine, state }: HotspotOverlayProps) {
       <ObservationPanel engine={engine} state={state} />
     </>
   );
-}
+});

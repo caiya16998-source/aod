@@ -83,7 +83,10 @@ export function ObservationPanel({ engine, state }: ObservationPanelProps) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="observation-panel-title"
-      onClick={() => engine.closeObservation('close_button')}
+      onClick={(e) => {
+        e.stopPropagation();
+        engine.closeObservation('close_button');
+      }}
     >
       <div
         className="ark-panel-holo ark-fade-in flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden"

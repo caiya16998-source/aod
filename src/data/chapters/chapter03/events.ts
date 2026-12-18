@@ -21,6 +21,8 @@ export const CH03_ACTIONS_ENTER_HOLO_HOME: StoryAction[] = [
 ];
 
 export const CH03_ACTIONS_PROBE_UNLOCK: StoryAction[] = [
+  { type: 'shot_request', shotId: CHAPTER03_SHOT_IDS.probeNetwork },
+  { type: 'audio_play', audioId: 'SFX_HOLOGRAM' },
   { type: 'hotspot_enable', hotspotIds: ['HS_CH03_PROBE_MAP'] },
   { type: 'clue_discover', clueId: 'CLUE_CH03_PROBE_BLINDSPOT' },
   { type: 'archive_unlock', archiveId: 'ARC_TECH_PROBE' },

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Box, Compass, FlaskConical, Globe2, HardDrive, Home, Radio, Settings, Users, Volume2, VolumeX } from 'lucide-react';
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
@@ -14,12 +15,13 @@ interface GameplayTopBarProps {
  * 游戏主界面顶部低存在感信息栏：
  * 显示当前章节与当前场景，并提供菜单、设置、音轨静音、全息终端与独立测试套件快捷入口。
  */
-export function GameplayTopBar({ engine, state, onOpenDiting, onOpenProbe }: GameplayTopBarProps) {
+export const GameplayTopBar = memo(function GameplayTopBar({ engine, state, onOpenDiting, onOpenProbe }: GameplayTopBarProps) {
   const chapter = engine.chapterManager.getChapter(state.currentChapterId);
   const scene = engine.sceneManager.getScene(state.currentSceneId);
 
   return (
     <header
+      onClick={(e) => e.stopPropagation()}
       className="absolute inset-x-0 top-0 z-20 flex h-11 items-center justify-between gap-3 px-3 sm:px-5"
       style={{
         backgroundColor: 'rgba(6, 9, 15, 0.78)',
@@ -222,4 +224,4 @@ export function GameplayTopBar({ engine, state, onOpenDiting, onOpenProbe }: Gam
       </div>
     </header>
   );
-}
+});

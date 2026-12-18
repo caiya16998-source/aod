@@ -3,7 +3,7 @@ import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import type { ChapterProgressStatus } from '../../game/story/ChapterManager';
 import { formatChapterNumber } from '../../utils/formatters';
-import { StatusIndicator, type ArkStatusKind } from '../Hologram';
+import { StatusIndicator, type ArkStatusKind } from '../Hologram/StatusIndicator';
 
 interface ChapterSelectProps {
   engine: GameEngine;
@@ -90,6 +90,8 @@ export function ChapterSelect({ engine, state }: ChapterSelectProps) {
                     <img
                       src={firstScene.imagePath}
                       alt={firstScene.sceneName}
+                      loading="lazy"
+                      decoding="async"
                       className="h-full w-full object-cover opacity-80 transition-transform duration-500 hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#06090f] via-[#06090f]/50 to-transparent" />

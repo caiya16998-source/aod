@@ -50,7 +50,7 @@ export const CH09_ACTIONS_ENTER_MUSEUM: StoryAction[] = [
 
 export const CH09_ACTIONS_ENTER_PACIFIC: StoryAction[] = [
   { type: 'character_clear_all', fadeOut: true, durationMs: 260 },
-  { type: 'shot_request', shotId: CHAPTER09_SHOT_IDS.ascentWide },
+  { type: 'shot_request', shotId: CHAPTER09_SHOT_IDS.pacificWide },
   { type: 'character_show', characterId: 'CH_LUHENG', expression: 'calm', poseId: 'pacific_casual', position: 'left' },
   { type: 'character_show', characterId: 'CH_NIANZHOU', expression: 'smile', poseId: 'pacific_summer', position: 'right' },
 ];

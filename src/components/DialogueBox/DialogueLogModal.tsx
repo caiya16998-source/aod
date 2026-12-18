@@ -1,6 +1,6 @@
 import type { DialogueHistoryEntry, StoryNodeType } from '../../game/story/StoryTypes';
 import { formatChapterNumber, formatTimestamp } from '../../utils/formatters';
-import { HoloModal } from '../Hologram';
+import { HoloModal } from '../Hologram/HoloModal';
 
 interface DialogueLogModalProps {
   open: boolean;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronUp, Cpu, Crosshair, History, Save, Settings, Users } from 'lucide-react';
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
@@ -13,13 +13,14 @@ interface GameplayBottomBarProps {
  * 游戏主界面底部功能栏：
  * 默认弱化显示，悬停、聚焦或移动端展开时清晰浮现，避免长期干扰电影画面。
  */
-export function GameplayBottomBar({ engine, state, onOpenLog }: GameplayBottomBarProps) {
+export const GameplayBottomBar = memo(function GameplayBottomBar({ engine, state, onOpenLog }: GameplayBottomBarProps) {
   const [pinned, setPinned] = useState(false);
   const hotspotActive = state.settings.showHotspotHints;
   const totalUnread = state.unreadArchiveCount + state.unreadClueCount;
 
   return (
     <div
+      onClick={(e) => e.stopPropagation()}
       className={`absolute inset-x-0 bottom-0 z-30 flex flex-col items-center transition-opacity duration-200 ${
         pinned ? 'opacity-100' : 'opacity-65 hover:opacity-100 focus-within:opacity-100'
       }`}
@@ -121,4 +122,4 @@ export function GameplayBottomBar({ engine, state, onOpenLog }: GameplayBottomBa
       </div>
     </div>
   );
-}
+});

@@ -5,7 +5,7 @@ import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import type { SaveData } from '../../game/storage/StorageTypes';
 import { formatPlayTime, formatTimestamp } from '../../utils/formatters';
-import { StatusIndicator } from '../Hologram';
+import { StatusIndicator } from '../Hologram/StatusIndicator';
 
 interface SaveLoadPanelProps {
   engine: GameEngine;

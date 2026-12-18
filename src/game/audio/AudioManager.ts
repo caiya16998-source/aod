@@ -225,6 +225,11 @@ export class AudioManager {
     this.initialize();
     const candidates = Array.from(this.tracks.values()).filter((track) => {
       if ((track.preload ?? 'on_demand') !== policy) return false;
+      // 首次用户交互解锁前跳过数 MB 的 BGM/环境音流预下载，确保首屏网络零拥塞
+      const cat = resolveAudioCategory(track);
+      if (!this.userUnlocked && !this.assetLoader.hasCustomLoader() && (cat === 'bgm' || cat === 'ambient')) {
+        return false;
+      }
       if (!scopeId) return true;
       if (policy === 'chapter') return track.chapterId === scopeId;
       if (policy === 'scene') return track.sceneId === scopeId;
@@ -276,6 +281,20 @@ export class AudioManager {
     }
   }
 
+  /**
+   * 登记待解锁 BGM（例如主菜单默认配乐），在用户首次交互解锁音频前不发起 4MB+ 网络下载。
+   */
+  public queuePendingBgm(audioId: string): boolean {
+    const track = this.tracks.get(audioId);
+    if (!track || resolveAudioCategory(track) !== 'bgm') return false;
+    this.currentBgmId = audioId;
+    this.pendingBlockedBgmId = audioId;
+    this.bgmState = 'blocked';
+    this.autoplayBlocked = true;
+    this.notify();
+    return true;
+  }
+
   public async playBgm(
     audioId: string,
     options?: {
@@ -288,12 +307,43 @@ export class AudioManager {
     const track = this.tracks.get(audioId);
     if (!track || resolveAudioCategory(track) !== 'bgm') return false;
 
-    // 同一首 BGM 且已经在播放/淡入中：保持连续，绝不重复叠加或重启
+    const currentTrack = this.currentBgmId ? this.tracks.get(this.currentBgmId) : undefined;
+    const requestedSource = this.resolveTrackSource(track);
+    const currentSource = this.resolveTrackSource(currentTrack);
+    const isSameLogicalOrSameSource =
+      this.currentBgmId === audioId ||
+      (Boolean(requestedSource) && requestedSource === currentSource);
+
+    // 同一首 BGM 或同一音源文件（如第 1–3 章 / 4–6 章 / 7–9 章连续演绎）且已经在播放/淡入/加载中：保持连续，绝不停止或重启
     if (
-      this.currentBgmId === audioId &&
+      isSameLogicalOrSameSource &&
       (this.bgmState === 'playing' || this.bgmState === 'fading_in' || this.bgmState === 'loading')
     ) {
       this.pendingBlockedBgmId = null;
+      if (this.currentBgmId !== audioId) {
+        const prevTrackId = this.currentBgmId;
+        this.currentBgmId = audioId;
+        if (this.bgmState !== 'loading') {
+          this.assetLoader.acquireRef(audioId);
+          if (prevTrackId) {
+            this.assetLoader.releaseRef(prevTrackId);
+          }
+        }
+        if (this.bgmActiveHandle) {
+          this.bgmActiveHandle.audioId = audioId;
+          if (this.audioContext && this.bgmActiveHandle.gainNode && this.bgmState === 'playing') {
+            const now = this.audioContext.currentTime;
+            const targetVol = Math.min(1, Math.max(0, track.volume));
+            this.bgmActiveHandle.gainNode.gain.cancelScheduledValues(now);
+            this.bgmActiveHandle.gainNode.gain.setValueAtTime(
+              this.bgmActiveHandle.gainNode.gain.value,
+              now,
+            );
+            this.bgmActiveHandle.gainNode.gain.linearRampToValueAtTime(targetVol, now + 0.6);
+          }
+        }
+        this.notify();
+      }
       return true;
     }
 
@@ -337,14 +387,19 @@ export class AudioManager {
       this.audioContext,
       this.isManifestResourceAvailable(track.resourceId),
     );
-    if (requestSeq !== this.bgmRequestSeq || this.currentBgmId !== audioId) {
+    const activeTrack = this.currentBgmId ? this.tracks.get(this.currentBgmId) : undefined;
+    if (
+      requestSeq !== this.bgmRequestSeq ||
+      !activeTrack ||
+      this.resolveTrackSource(activeTrack) !== requestedSource
+    ) {
       return false;
     }
 
-    this.assetLoader.acquireRef(audioId);
+    this.assetLoader.acquireRef(activeTrack.audioId);
     this.eventBus.emit('audio:cue', {
-      audioId: track.audioId,
-      action: (options?.fadeInMs ?? track.fadeIn) > 0 ? 'fade_in' : 'play',
+      audioId: activeTrack.audioId,
+      action: (options?.fadeInMs ?? activeTrack.fadeIn) > 0 ? 'fade_in' : 'play',
     });
 
     if (loaded.status === 'error') {
@@ -354,7 +409,12 @@ export class AudioManager {
     }
 
     // 启动音频缓冲区或无头/缺失静默降级状态
-    this.startLoopHandleForTrack('bgm', track, loaded.buffer, options?.fadeInMs ?? track.fadeIn);
+    this.startLoopHandleForTrack(
+      'bgm',
+      activeTrack,
+      loaded.buffer,
+      options?.fadeInMs ?? activeTrack.fadeIn,
+    );
     this.notify();
     return loaded.status === 'loaded';
   }
@@ -731,14 +791,19 @@ export class AudioManager {
 
     const blockedBgm = this.pendingBlockedBgmId;
     const blockedAmbient = this.pendingBlockedAmbientId;
-    this.pendingBlockedBgmId = null;
-    this.pendingBlockedAmbientId = null;
     this.autoplayBlocked = false;
 
     if (blockedBgm) {
-      await this.playBgm(blockedBgm);
+      // 延迟 160ms 启动待解锁 BGM：若玩家点击的是“开始游戏/继续游戏”，click 会先切入章节音乐，避免白白下载 4.2MB 主菜单 BGM
+      globalThis.setTimeout(() => {
+        if (this.pendingBlockedBgmId === blockedBgm && this.currentBgmId === blockedBgm && this.bgmState === 'blocked') {
+          this.pendingBlockedBgmId = null;
+          void this.playBgm(blockedBgm);
+        }
+      }, 160);
     }
     if (blockedAmbient) {
+      this.pendingBlockedAmbientId = null;
       await this.playAmbient(blockedAmbient);
     }
     if (this.voiceState.status === 'blocked') {
@@ -987,7 +1052,7 @@ export class AudioManager {
         this.bgmState = 'fading_in';
         this.bgmFadeTimer = globalThis.setTimeout(() => {
           this.bgmFadeTimer = null;
-          if (this.currentBgmId === track.audioId && this.bgmState === 'fading_in') {
+          if (this.bgmActiveHandle === handle && this.bgmState === 'fading_in') {
             this.bgmState = 'playing';
             this.notify();
           }
@@ -1138,9 +1203,6 @@ export class AudioManager {
 
       this.audioContext = ctx;
       this.masterGain = master;
-      if (ctx.state === 'running') {
-        this.userUnlocked = true;
-      }
     } catch {
       this.audioContext = null;
     }
@@ -1173,6 +1235,11 @@ export class AudioManager {
     const desc = this.resourceManager.get(resourceId);
     if (!desc) return false;
     return desc.status === 'loaded';
+  }
+
+  private resolveTrackSource(track?: AudioTrackData): string {
+    if (!track) return '';
+    return (track.src || track.assetPath || '').trim();
   }
 
   private notify(): void {

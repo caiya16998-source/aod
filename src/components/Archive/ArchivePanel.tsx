@@ -4,7 +4,8 @@ import type { ArchiveCategory, ArchiveEntry } from '../../game/archive/ArchiveTy
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import type { ClueData } from '../../game/exploration/ClueTypes';
-import { HoloArchiveViewer, StatusIndicator } from '../Hologram';
+import { HoloArchiveViewer } from '../Hologram/HoloArchiveViewer';
+import { StatusIndicator } from '../Hologram/StatusIndicator';
 
 interface ArchivePanelProps {
   engine: GameEngine;
@@ -376,6 +377,8 @@ export function ArchivePanel({ engine, state }: ArchivePanelProps) {
                         <img
                           src={avatarSrc}
                           alt={entry.title}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           draggable={false}
                           className="h-11 w-11 shrink-0 object-cover select-none"

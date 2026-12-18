@@ -9,6 +9,19 @@ export const CH04_ACTIONS_OPENING: StoryAction[] = [
   { type: 'character_show', characterId: 'CH_SHENHUI', expression: 'melancholy', poseId: 'five_years_later', position: 'right' },
 ];
 
+export const CH04_ACTIONS_ENTER_POLICE: StoryAction[] = [
+  { type: 'character_clear_all', fadeOut: true, durationMs: 180 },
+  { type: 'shot_request', shotId: CHAPTER04_SHOT_IDS.policeStation },
+  { type: 'character_show', characterId: 'CH_SHENHUI', expression: 'worried', poseId: 'five_years_later', position: 'right' },
+];
+
+export const CH04_ACTIONS_BACK_TO_HOME_CALL: StoryAction[] = [
+  { type: 'character_clear_all', fadeOut: true, durationMs: 180 },
+  { type: 'shot_request', shotId: CHAPTER04_SHOT_IDS.homeWide },
+  { type: 'hotspot_enable', hotspotIds: ['HS_CH04_EMPTY_WALL'] },
+  { type: 'character_show', characterId: 'CH_SHENHUI', expression: 'worried', poseId: 'five_years_later', position: 'right' },
+];
+
 export const CH04_ACTIONS_ENTER_VOTE: StoryAction[] = [
   { type: 'character_clear_all', fadeOut: true, durationMs: 220 },
   { type: 'shot_request', shotId: CHAPTER04_SHOT_IDS.homeVote },

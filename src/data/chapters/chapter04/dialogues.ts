@@ -1,7 +1,9 @@
 import type { DialogueNode } from '../../../game/story/StoryTypes';
 import { CH04_OBSERVE_REPORT_CHOICES, CH04_VOTE_CHOICES } from './choices';
 import {
+  CH04_ACTIONS_BACK_TO_HOME_CALL,
   CH04_ACTIONS_ENTER_ARK_OBSERVE,
+  CH04_ACTIONS_ENTER_POLICE,
   CH04_ACTIONS_ENTER_VOTE,
   CH04_ACTIONS_OPENING,
   CH04_ACTIONS_PHOTO_AWAY,
@@ -36,8 +38,8 @@ export const CHAPTER04_DIALOGUE_NODES: DialogueNode[] = [
   {
     nodeId: 'NODE_CH04_002_POLICE_REPORT',
     chapterId: 'CH_04',
-    sceneId: CHAPTER04_SCENE_IDS.homeFiveYears,
-    nodeType: 'dialogue',
+    sceneId: CHAPTER04_SCENE_IDS.policeStation,
+    nodeType: 'sceneTransition',
     kind: 'dialogue',
     speakerId: null,
     speakerName: '值班民警',
@@ -47,12 +49,15 @@ export const CHAPTER04_DIALOGUE_NODES: DialogueNode[] = [
     nextNodeId: 'NODE_CH04_003_BRIDGE_SIGNAL',
     choices: [],
     conditions: [],
+    actions: CH04_ACTIONS_ENTER_POLICE,
+    shotId: CHAPTER04_SHOT_IDS.policeStation,
     unlockArchiveIds: [],
+    waitForScene: true,
   },
   {
     nodeId: 'NODE_CH04_003_BRIDGE_SIGNAL',
     chapterId: 'CH_04',
-    sceneId: CHAPTER04_SCENE_IDS.homeFiveYears,
+    sceneId: CHAPTER04_SCENE_IDS.policeStation,
     nodeType: 'narration',
     kind: 'narration',
     speakerId: null,
@@ -69,7 +74,7 @@ export const CHAPTER04_DIALOGUE_NODES: DialogueNode[] = [
     nodeId: 'NODE_CH04_004_NO_CORPSE',
     chapterId: 'CH_04',
     sceneId: CHAPTER04_SCENE_IDS.homeFiveYears,
-    nodeType: 'dialogue',
+    nodeType: 'sceneTransition',
     kind: 'dialogue',
     speakerId: 'CH_SHENHUI',
     speakerName: '沈慧',
@@ -80,7 +85,10 @@ export const CHAPTER04_DIALOGUE_NODES: DialogueNode[] = [
     nextNodeId: 'NODE_CH04_005_TEN_YEARS_EGGS',
     choices: [],
     conditions: [],
+    actions: CH04_ACTIONS_BACK_TO_HOME_CALL,
+    shotId: CHAPTER04_SHOT_IDS.homeWide,
     unlockArchiveIds: [],
+    waitForScene: true,
   },
   {
     nodeId: 'NODE_CH04_005_TEN_YEARS_EGGS',

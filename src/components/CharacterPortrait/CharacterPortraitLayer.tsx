@@ -267,8 +267,11 @@ const PortraitSlotCard = memo(function PortraitSlotCard({
     else motionOffsetY = 10;
   }
 
-  const cardWidthPx = Math.round(layout.maxCardWidthPx * slot.frameWidthRatio);
-  const effectiveScale = Math.max(0.55, Math.min(1.45, slot.scale * layout.stageScale));
+  const maxStageHeightPx = Math.max(220, Math.floor(layout.viewportHeight * 0.95));
+  const preferredHeightPx = Math.round(layout.maxCardWidthPx * 1.5 * layout.stageScale);
+  const baseCardHeightPx = Math.min(maxStageHeightPx, preferredHeightPx);
+  const cardWidthPx = Math.round((baseCardHeightPx / 1.5) * slot.frameWidthRatio);
+  const effectiveScale = Math.max(0.55, Math.min(1.45, slot.scale));
 
   const filterCss =
     slot.brightness === 'highlighted'
@@ -325,11 +328,12 @@ const PortraitSlotCard = memo(function PortraitSlotCard({
               referrerPolicy="no-referrer"
               draggable={false}
               onError={() => setFailedImgSrc(displayImgSrc)}
-              className="ark-portrait-expression-fade block max-h-[82vh] w-full object-contain object-bottom select-none"
+              style={{ height: `${baseCardHeightPx}px` }}
+              className="ark-portrait-expression-fade block w-full object-contain object-bottom select-none"
             />
             {slot.speaking && (
               <div
-                className="mt-1 h-[2px] w-20"
+                className="absolute bottom-0 left-1/2 h-[2px] w-20 -translate-x-1/2"
                 style={{ backgroundColor: slot.accentColor }}
                 aria-hidden="true"
               />

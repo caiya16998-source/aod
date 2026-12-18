@@ -66,6 +66,11 @@ export class SceneManager {
     this.cameraManager = cameraManager;
     this.transitionManager = transitionManager;
     this.capability = detectWebGLCapability();
+    this.cameraManager.setActivityWakeHandler(() => {
+      if (this.container) {
+        this.startLoop();
+      }
+    });
   }
 
   public registerScenes(list: SceneData[]): void {
@@ -136,7 +141,10 @@ export class SceneManager {
       this.resizeObserver.observe(container);
     }
 
-    this.startLoop();
+    this.cameraManager.setExternalLoopActive(true);
+    if (this.cameraManager.needsFrameUpdate()) {
+      this.startLoop();
+    }
     return true;
   }
 
@@ -146,6 +154,7 @@ export class SceneManager {
 
   private detachViewport(): void {
     this.stopLoop();
+    this.cameraManager.setExternalLoopActive(false);
     if (this.resizeObserver) {
       this.resizeObserver.disconnect();
       this.resizeObserver = null;
@@ -178,14 +187,21 @@ export class SceneManager {
       const img = new Image();
       img.decoding = 'async';
       img.onload = () => {
-        this.inflightPreloads.delete(imagePath);
-        this.imageCache.set(imagePath, img);
-        while (this.imageCache.size > MAX_IMAGE_LRU_CACHE) {
-          const oldestKey = this.imageCache.keys().next().value;
-          if (!oldestKey) break;
-          this.imageCache.delete(oldestKey);
+        const finalize = () => {
+          this.inflightPreloads.delete(imagePath);
+          this.imageCache.set(imagePath, img);
+          while (this.imageCache.size > MAX_IMAGE_LRU_CACHE) {
+            const oldestKey = this.imageCache.keys().next().value;
+            if (!oldestKey) break;
+            this.imageCache.delete(oldestKey);
+          }
+          resolve(true);
+        };
+        if (typeof img.decode === 'function') {
+          void img.decode().then(finalize, finalize);
+        } else {
+          finalize();
         }
-        resolve(true);
       };
       img.onerror = () => {
         this.inflightPreloads.delete(imagePath);
@@ -409,6 +425,7 @@ export class SceneManager {
   }
 
   public dispose(): void {
+    this.cameraManager.setActivityWakeHandler(null);
     this.detachViewport();
     this.cameraManager.dispose();
     this.activeHotspots = [];
@@ -419,15 +436,18 @@ export class SceneManager {
   private startLoop(): void {
     if (this.running || typeof requestAnimationFrame === 'undefined') return;
     this.running = true;
-    this.cameraManager.setExternalLoopActive(true);
     this.lastFrameMs = performance.now();
 
     const tick = (nowMs: number) => {
       if (!this.running) return;
-      this.frameId = requestAnimationFrame(tick);
       const dt = Math.min((nowMs - this.lastFrameMs) / 1000, 0.1);
       this.lastFrameMs = nowMs;
       this.cameraManager.update(dt, this.reducedMotion);
+      if (!this.cameraManager.needsFrameUpdate()) {
+        this.stopLoop();
+        return;
+      }
+      this.frameId = requestAnimationFrame(tick);
     };
 
     this.frameId = requestAnimationFrame(tick);
@@ -435,7 +455,6 @@ export class SceneManager {
 
   private stopLoop(): void {
     this.running = false;
-    this.cameraManager.setExternalLoopActive(false);
     if (this.frameId && typeof cancelAnimationFrame !== 'undefined') {
       cancelAnimationFrame(this.frameId);
       this.frameId = 0;

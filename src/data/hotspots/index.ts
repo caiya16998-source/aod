@@ -245,7 +245,7 @@ export const PART1_HOTSPOTS: HotspotData[] = [
   },
   {
     hotspotId: 'HS_CH06_CULTIVATION_PODS',
-    sceneId: 'SC_LUMO_ROOM_01',
+    sceneId: 'SC_CULTIVATION_BAY_01',
     hotspotType: 'area',
     type: 'inspect',
     icon: 'eye',

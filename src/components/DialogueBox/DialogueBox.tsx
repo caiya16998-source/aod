@@ -1,3 +1,4 @@
+import { memo, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ChevronRight,
@@ -11,12 +12,52 @@ import {
 import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import { resolveNodeType } from '../../game/story/DialogueManager';
+import type { DialogueNode, DialoguePlaybackState } from '../../game/story/StoryTypes';
 
 interface DialogueBoxProps {
   engine: GameEngine;
   state: GameStateSnapshot;
   onOpenLog: () => void;
+  onFinalChapterEndAction?: () => void;
 }
+
+const DialogueTypewriterText = memo(function DialogueTypewriterText({
+  engine,
+  node,
+  playbackState,
+  initialText,
+}: {
+  engine: GameEngine;
+  node: DialogueNode | null;
+  playbackState: DialoguePlaybackState;
+  initialText: string;
+}) {
+  const [visibleText, setVisibleText] = useState(initialText);
+
+  useEffect(() => {
+    setVisibleText(engine.dialogueManager.getSnapshot().visibleText);
+    return engine.dialogueManager.subscribe((tick) => {
+      setVisibleText(tick.visibleText);
+    });
+  }, [engine, node?.nodeId]);
+
+  if (!node) {
+    return <>当前章节已注册入口，正式剧情文本与逐字演出将在后续阶段接入。</>;
+  }
+
+  return (
+    <>
+      <span>{visibleText}</span>
+      {playbackState === 'typing' && (
+        <span
+          aria-hidden="true"
+          className="ml-0.5 inline-block h-[14px] w-[2px] align-middle"
+          style={{ backgroundColor: 'var(--ark-accent-ice)' }}
+        />
+      )}
+    </>
+  );
+});
 
 /**
  * 电影化对话框与演出控制区（第03阶段）：
@@ -26,7 +67,7 @@ interface DialogueBoxProps {
  * - 条件选择项（支持隐藏与置灰展示）
  * - 剧情异常与独立 ENGINE_TEST 状态提示
  */
-export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
+export const DialogueBox = memo(function DialogueBox({ engine, state, onOpenLog, onFinalChapterEndAction }: DialogueBoxProps) {
   const node = state.currentNode;
   const nodeType = node ? resolveNodeType(node) : 'narration';
   const isNarration = !node || node.speakerId === null || nodeType === 'narration' || nodeType === 'event';
@@ -46,12 +87,25 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
   );
   const isChapterEndReady = Boolean(!isLocked && !isTyping && node && nodeType === 'chapterEnd' && !isAnyTestMode);
   const nextChapter = isChapterEndReady ? engine.getNextChapter(state.currentChapterId) : null;
+  const isFinalPartEndReady = Boolean(isChapterEndReady && !nextChapter);
   const canContinueChapter = Boolean(
     isChapterEndReady && (!nextChapter || engine.canAdvanceToNextChapter()),
   );
 
+  const triggerFinalChapterAction = () => {
+    if (onFinalChapterEndAction) {
+      onFinalChapterEndAction();
+    } else {
+      engine.navigateTo('chapter-select');
+    }
+  };
+
   const handlePrimaryClick = () => {
     if (!node || isLocked) return;
+    if (isFinalPartEndReady) {
+      triggerFinalChapterAction();
+      return;
+    }
     if (isTyping || canAdvance) {
       engine.advanceDialogue('manual');
     }
@@ -62,7 +116,7 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
       if (nextChapter && canContinueChapter) {
         void engine.advanceToNextChapter();
       } else if (!nextChapter) {
-        engine.navigateTo('chapter-select');
+        triggerFinalChapterAction();
       }
       return;
     }
@@ -80,7 +134,7 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
             ? '本节已结束'
             : nextChapter
               ? `进入第${nextChapter.chapterNumber}章：《${nextChapter.title}》`
-              : '第一部《末日方舟》完 · 返回章节目录'
+              : '点击画面 · 迈向群星终幕'
           : node?.nextNodeId
             ? '下一句'
             : '节点末尾';
@@ -208,7 +262,7 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
               {/* 自动播放开关 + 暂停/恢复 */}
               {!state.dialogueAutoPlay ? (
                 <button
@@ -270,40 +324,41 @@ export function DialogueBox({ engine, state, onOpenLog }: DialogueBoxProps) {
             </div>
           </div>
 
-          {/* 点击对话区正文：首次点击补全当前句，再次点击进入下一句 */}
+          {/* 点击对话区正文：首次点击补全当前句，再次点击进入下一句（终章节点进入终幕全景） */}
           <div
             role="button"
-            tabIndex={canAdvance ? 0 : -1}
-            onClick={handlePrimaryClick}
+            tabIndex={canAdvance || isFinalPartEndReady ? 0 : -1}
+            onClick={(e) => {
+              e.stopPropagation();
+              handlePrimaryClick();
+            }}
             onKeyDown={(e) => {
-              if ((e.key === 'Enter' || e.key === ' ') && canAdvance) {
+              if ((e.key === 'Enter' || e.key === ' ') && (canAdvance || isFinalPartEndReady)) {
                 e.preventDefault();
                 handlePrimaryClick();
               }
             }}
-            aria-label={isTyping ? '点击立即显示完整台词' : '点击推进下一句对话'}
+            aria-label={
+              isTyping
+                ? '点击立即显示完整台词'
+                : isFinalPartEndReady
+                  ? '点击进入第一部终幕画面'
+                  : '点击推进下一句对话'
+            }
             className={`mt-2.5 min-h-[48px] max-h-[96px] overflow-y-auto text-sm leading-relaxed select-none sm:text-[15px] ${
               isNarration ? 'text-center' : 'text-left'
-            } ${canAdvance ? 'cursor-pointer' : 'cursor-default'}`}
+            } ${canAdvance || isFinalPartEndReady ? 'cursor-pointer' : 'cursor-default'}`}
             style={{ color: 'var(--ark-text-primary)' }}
           >
-            {node ? (
-              <>
-                <span>{state.dialogueVisibleText}</span>
-                {isTyping && (
-                  <span
-                    aria-hidden="true"
-                    className="ml-0.5 inline-block h-[14px] w-[2px] align-middle"
-                    style={{ backgroundColor: 'var(--ark-accent-ice)' }}
-                  />
-                )}
-              </>
-            ) : (
-              '当前章节已注册入口，正式剧情文本与逐字演出将在后续阶段接入。'
-            )}
+            <DialogueTypewriterText
+              engine={engine}
+              node={node}
+              playbackState={state.dialoguePlaybackState}
+              initialText={state.dialogueVisibleText}
+            />
           </div>
         </div>
       </div>
     </div>
   );
-}
+});

@@ -2,43 +2,24 @@ import type { ScreenRouteId } from '../../app/routes/screenRoutes';
 import { PART1_ARCHIVES } from '../../data/archives';
 import { PART1_AUDIO_TRACKS } from '../../data/audio';
 import { PART1_CHAPTERS } from '../../data/chapters';
-import { ENGINE_TEST_ENTRY_NODE_ID } from '../../data/chapters/chapter01/engineTest';
 import { PART1_CHARACTERS } from '../../data/characters';
-import {
-  CHARACTER_TEST_STORY_NODES,
-  CHARACTER_TEST_SUITES,
-  type CharacterTestId,
-} from '../../data/characters/characterTest';
-import { ENGINE_TEST_NODES, PART1_STORY_NODES } from '../../data/dialogues';
+import type { CharacterTestId } from '../../data/characters/characterTest';
 import { PART1_CLUES } from '../../data/clues';
+import { loadAllChaptersNodes, loadChapterNodes } from '../../data/dialogues/chapterLoaders';
 import { PART1_HOTSPOTS } from '../../data/hotspots';
-import {
-  INTERACTION_TEST_ARCHIVES,
-  INTERACTION_TEST_CLUES,
-  INTERACTION_TEST_HOTSPOTS,
-  INTERACTION_TEST_SCENES,
-  INTERACTION_TEST_SHOTS,
-  INTERACTION_TEST_STORY_NODES,
-  INTERACTION_TEST_SUITES,
-  type InteractionTestId,
-} from '../../data/interaction/interactionTest';
-import {
-  SYSTEM_TEST_AUDIO_TRACKS,
-  SYSTEM_TEST_SCENES,
-  SYSTEM_TEST_SHOTS,
-  SYSTEM_TEST_STORY_NODES,
-  SYSTEM_TEST_SUITES,
-  type SystemTestId,
-} from '../../data/system/systemTest';
+import type { InteractionTestId } from '../../data/interaction/interactionTest';
+import type { SystemTestId } from '../../data/system/systemTest';
 import { PART1_RESOURCE_MANIFEST } from '../../data/resources/manifest';
 import { PART1_SCENES, PART1_SHOTS } from '../../data/scenes';
+import type { SceneTestId } from '../../data/scenes/sceneTest';
 import {
-  SCENE_TEST_HOTSPOTS,
-  SCENE_TEST_SCENES,
-  SCENE_TEST_SHOTS,
-  SCENE_TEST_STORY_NODES,
-  type SceneTestId,
-} from '../../data/scenes/sceneTest';
+  loadCharacterTestSuite,
+  loadEngineTestSuite,
+  loadInteractionTestSuite,
+  loadSceneTestSuite,
+  loadSystemTestSuite,
+  type TestSuiteKind,
+} from './TestSuitesLoader';
 import { ArchiveManager } from '../archive/ArchiveManager';
 import type { ArchiveCategory, ArchiveUnlockSource } from '../archive/ArchiveTypes';
 import { AudioManager } from '../audio/AudioManager';
@@ -113,6 +94,24 @@ export class GameEngine {
   private pendingCharacterWaitTokens = new Set<number>();
   private lastSyncedPortraitVersion = -1;
 
+  // 按需章节与测试套件动态载入缓存（首屏零重剧情脚本阻塞）
+  private loadedChapters = new Set<string>();
+  private chapterLoadPromises = new Map<string, Promise<void>>();
+  private loadedTestSuites = new Set<TestSuiteKind>();
+  private testSuiteLoadPromises = new Map<TestSuiteKind, Promise<void>>();
+  private engineTestEntryNodeId: string | null = null;
+  private characterTestSuitesCache: Record<string, { sceneId: string; entryNodeId: string }> | null = null;
+  private interactionTestSuitesCache: Record<string, { sceneId: string; entryNodeId: string; shotId: string }> | null = null;
+  private systemTestSuitesCache: Record<string, { sceneId: string; entryNodeId: string; shotId: string }> | null = null;
+
+  // 逐字渲染非高频字段变更追踪，避免每字符克隆 GameState 与历史数组
+  private lastSyncedDialogueNodeId: string | null = null;
+  private lastSyncedPlaybackState = 'idle';
+  private lastSyncedAutoPlay = false;
+  private lastSyncedAutoPlayPaused = false;
+  private lastSyncedAutoPlayReason: string | null = null;
+  private lastSyncedHistoryLen = -1;
+
   constructor() {
     this.eventBus = new EventBus();
     this.state = new GameState();
@@ -155,43 +154,21 @@ export class GameEngine {
   }
 
   private async performInitialize(): Promise<void> {
-    // 1. 注册统一数据资产、九章清单、正式剧情节点以及独立隔离的 ENGINE_TEST / SCENE_TEST / CHARACTER_TEST / INTERACTION_TEST / SYSTEM_TEST 套件
+    // 1. 注册轻量级元数据清单、九章索引、人物与场景骨架（正式九章剧情正文与 5 组独立测试套件改为按需异步加载）
     this.resourceManager.registerMany(PART1_RESOURCE_MANIFEST);
     this.chapterManager.registerChapters(PART1_CHAPTERS);
     this.characterManager.registerCharacters(PART1_CHARACTERS);
     this.sceneManager.registerScenes(PART1_SCENES);
-    this.sceneManager.registerScenes(SCENE_TEST_SCENES);
-    this.sceneManager.registerScenes(INTERACTION_TEST_SCENES);
-    this.sceneManager.registerScenes(SYSTEM_TEST_SCENES);
     this.cameraManager.registerShots(PART1_SHOTS);
-    this.cameraManager.registerShots(SCENE_TEST_SHOTS);
-    this.cameraManager.registerShots(INTERACTION_TEST_SHOTS);
-    this.cameraManager.registerShots(SYSTEM_TEST_SHOTS);
     this.hotspotManager.registerHotspots(PART1_HOTSPOTS);
-    this.hotspotManager.registerHotspots(SCENE_TEST_HOTSPOTS);
-    this.hotspotManager.registerHotspots(INTERACTION_TEST_HOTSPOTS);
     this.clueManager.registerClues(PART1_CLUES);
-    this.clueManager.registerClues(INTERACTION_TEST_CLUES);
-    this.storyEngine.registerNodes(PART1_STORY_NODES);
-    this.storyEngine.registerNodes(ENGINE_TEST_NODES);
-    this.storyEngine.registerNodes(SCENE_TEST_STORY_NODES);
-    this.storyEngine.registerNodes(CHARACTER_TEST_STORY_NODES);
-    this.storyEngine.registerNodes(INTERACTION_TEST_STORY_NODES);
-    this.storyEngine.registerNodes(SYSTEM_TEST_STORY_NODES);
     this.audioManager.registerTracks(PART1_AUDIO_TRACKS);
-    this.audioManager.registerTracks(SYSTEM_TEST_AUDIO_TRACKS);
     this.archiveManager.registerEntries(PART1_ARCHIVES);
-    this.archiveManager.registerEntries(INTERACTION_TEST_ARCHIVES);
 
-    // 校验所有已注册剧情节点图引用完整性
-    const validCharacterIds = new Set(PART1_CHARACTERS.map((c) => c.characterId));
-    const validationReport = this.storyEngine.validateGraph(validCharacterIds);
-
-    // 2. 加载持久化设置、初始化 5 通道音频管理器与 IndexedDB 存档引擎
+    // 2. 加载持久化设置、初始化 5 通道音频管理器与 IndexedDB 存档引擎（首屏不预先下载数 MB 音频）
     const loadedSettings = this.settingsManager.load();
     this.audioManager.initialize();
     this.applySettingsSideEffects(loadedSettings);
-    void this.audioManager.preloadTier('boot');
     const storageBackend = await this.saveManager.initialize();
 
     // 3. 绑定核心跨模块事件、浏览器可见性/离开事件与逐字演出同步
@@ -201,9 +178,8 @@ export class GameEngine {
     this.bindCoreEvents();
     this.bindBrowserLifecycle();
 
-    // 4. 预加载第一章入口状态（启动停留在主菜单时不启动后台逐字计时器，也不触发自动存档）
-    await this.enterChapter('CH_01', false, true, { skipAutoSave: true });
-    void this.audioManager.playBgm('BGM_MAIN_MENU');
+    // 4. 登记主菜单待解锁 BGM（仅当玩家点击交互解锁后再按需拉取音源）
+    this.audioManager.queuePendingBgm('BGM_MAIN_MENU');
 
     // 5. 生成真实系统初始化报告
     const webgl = this.sceneManager.getCapability();
@@ -213,20 +189,20 @@ export class GameEngine {
       {
         id: 'story',
         name: '剧情与对话演出系统',
-        ready: this.chapterManager.getCount() === GAME_CONFIG.totalChapters && validationReport.valid,
-        detail: `已注册 ${this.chapterManager.getCount()}/9 章 · ${this.storyEngine.getNodeCount()} 个节点 · 图校验${validationReport.valid ? '通过' : '异常'}`,
+        ready: this.chapterManager.getCount() === GAME_CONFIG.totalChapters,
+        detail: `已注册 ${this.chapterManager.getCount()}/9 章 · 按章按需动态载入（首屏零冗余剧本解码）`,
       },
       {
         id: 'scene',
         name: '高清场景与电影化镜头系统',
         ready: true,
-        detail: `${this.sceneManager.listScenes().length} 个场景（27 正式高清 WebP + 测试场景）· ${PART1_SHOTS.length + SCENE_TEST_SHOTS.length + SYSTEM_TEST_SHOTS.length} 个分镜`,
+        detail: `${this.sceneManager.listScenes().length} 个正式高清场景 · ${PART1_SHOTS.length} 个分镜（测试套件按需载入）`,
       },
       {
         id: 'character',
         name: '2D 人物立绘与电影化演出系统',
         ready: this.characterManager.getCount() === 7,
-        detail: `已注册 ${this.characterManager.getCount()} 名独立人物（18 类演出动作 · 7 组 CHARACTER_TEST · 陆恒/陆默分离）`,
+        detail: `已注册 ${this.characterManager.getCount()} 名独立人物（18 类演出动作 · 陆恒/陆默分离）`,
       },
       {
         id: 'hotspot',
@@ -272,7 +248,7 @@ export class GameEngine {
       unlockedArchives: this.archiveManager.getUnlockedIds(),
       readArchives: this.archiveManager.getReadIds(),
       unreadArchiveCount: this.archiveManager.getUnreadCount(),
-      storyValidationReport: validationReport,
+      storyValidationReport: null,
       subsystems,
       diagnostics: {
         webglSupported: webgl.supported,
@@ -322,6 +298,10 @@ export class GameEngine {
         void this.audioManager.playBgm('BGM_MAIN_MENU');
       }
     } else if (prevScreen !== 'gameplay' && screen === 'gameplay') {
+      if (!this.dialogueManager.getCurrentNode()) {
+        void this.enterChapter(this.state.getSnapshot().currentChapterId || 'CH_01', true);
+        return;
+      }
       this.dialogueManager.resumeTyping();
       this.syncSceneAudio(this.sceneManager.getCurrentScene(), true);
     }
@@ -457,6 +437,72 @@ export class GameEngine {
     this.syncLifecycleDiagnostics();
   }
 
+  public async ensureChapterLoaded(chapterId: string): Promise<void> {
+    if (this.loadedChapters.has(chapterId)) return;
+    const inflight = this.chapterLoadPromises.get(chapterId);
+    if (inflight) return inflight;
+
+    const promise = loadChapterNodes(chapterId)
+      .then((nodes) => {
+        if (nodes.length > 0) {
+          this.storyEngine.registerNodes(nodes);
+        }
+        this.loadedChapters.add(chapterId);
+      })
+      .finally(() => {
+        this.chapterLoadPromises.delete(chapterId);
+      });
+
+    this.chapterLoadPromises.set(chapterId, promise);
+    return promise;
+  }
+
+  public async ensureTestSuiteLoaded(kind: TestSuiteKind): Promise<void> {
+    if (this.loadedTestSuites.has(kind)) return;
+    const inflight = this.testSuiteLoadPromises.get(kind);
+    if (inflight) return inflight;
+
+    const promise = (async () => {
+      if (kind === 'engine') {
+        const mod = await loadEngineTestSuite();
+        this.storyEngine.registerNodes(mod.ENGINE_TEST_NODES);
+        this.engineTestEntryNodeId = mod.ENGINE_TEST_ENTRY_NODE_ID;
+      } else if (kind === 'scene') {
+        const mod = await loadSceneTestSuite();
+        this.sceneManager.registerScenes(mod.SCENE_TEST_SCENES);
+        this.cameraManager.registerShots(mod.SCENE_TEST_SHOTS);
+        this.hotspotManager.registerHotspots(mod.SCENE_TEST_HOTSPOTS);
+        this.storyEngine.registerNodes(mod.SCENE_TEST_STORY_NODES);
+      } else if (kind === 'character') {
+        const mod = await loadCharacterTestSuite();
+        this.storyEngine.registerNodes(mod.CHARACTER_TEST_STORY_NODES);
+        this.characterTestSuitesCache = mod.CHARACTER_TEST_SUITES;
+      } else if (kind === 'interaction') {
+        const mod = await loadInteractionTestSuite();
+        this.sceneManager.registerScenes(mod.INTERACTION_TEST_SCENES);
+        this.cameraManager.registerShots(mod.INTERACTION_TEST_SHOTS);
+        this.hotspotManager.registerHotspots(mod.INTERACTION_TEST_HOTSPOTS);
+        this.clueManager.registerClues(mod.INTERACTION_TEST_CLUES);
+        this.archiveManager.registerEntries(mod.INTERACTION_TEST_ARCHIVES);
+        this.storyEngine.registerNodes(mod.INTERACTION_TEST_STORY_NODES);
+        this.interactionTestSuitesCache = mod.INTERACTION_TEST_SUITES;
+      } else if (kind === 'system') {
+        const mod = await loadSystemTestSuite();
+        this.sceneManager.registerScenes(mod.SYSTEM_TEST_SCENES);
+        this.cameraManager.registerShots(mod.SYSTEM_TEST_SHOTS);
+        this.audioManager.registerTracks(mod.SYSTEM_TEST_AUDIO_TRACKS);
+        this.storyEngine.registerNodes(mod.SYSTEM_TEST_STORY_NODES);
+        this.systemTestSuitesCache = mod.SYSTEM_TEST_SUITES;
+      }
+      this.loadedTestSuites.add(kind);
+    })().finally(() => {
+      this.testSuiteLoadPromises.delete(kind);
+    });
+
+    this.testSuiteLoadPromises.set(kind, promise);
+    return promise;
+  }
+
   public async enterChapter(
     chapterId: string,
     switchToGameplay = true,
@@ -466,13 +512,22 @@ export class GameEngine {
     const chapter = this.chapterManager.getChapter(chapterId);
     if (!chapter) return;
 
+    await Promise.all([
+      this.ensureChapterLoaded(chapterId),
+      switchToGameplay
+        ? import('../../components/GameViewport/GameplayStage').catch(() => undefined)
+        : Promise.resolve(),
+    ]);
+
     this.cancelScheduledAutoSave();
-    this.loadGeneration += 1;
+    const expectedGeneration = (this.loadGeneration += 1);
     this.closeObservation('scene_change');
     this.clearExplorationFeedback();
     this.skipPresentation();
     this.dialogueManager.resetPlaybackForExit();
-    void this.audioManager.preloadTier('chapter', chapterId);
+    this.characterManager.clearStage();
+    this.characterManager.pruneUnusedAssetCache(12);
+    this.audioManager.pruneUnusedAssets(4);
 
     const sceneToken = this.beginPresentationLock('scene');
     try {
@@ -481,7 +536,6 @@ export class GameEngine {
       this.endPresentationLock('scene', sceneToken);
     }
 
-    this.characterManager.clearStage();
     // 第六章《陆默》严格保持陆默第一人称视角，防护陆默自身立绘误覆盖主观镜头
     this.characterManager.setFirstPersonPovGuard(
       chapter.povMode === 'first_person',
@@ -497,7 +551,12 @@ export class GameEngine {
     const activeShotId = entryNode?.shotId ?? this.cameraManager.getCurrentShot()?.shotId ?? '';
     const scene = this.sceneManager.getCurrentScene();
     if (switchToGameplay) {
-      this.syncSceneAudio(scene, true);
+      globalThis.setTimeout(() => {
+        if (this.loadGeneration !== expectedGeneration) return;
+        if (this.state.getSnapshot().activeScreen !== 'gameplay') return;
+        void this.audioManager.preloadTier('chapter', chapterId);
+        this.syncSceneAudio(scene, true);
+      }, 120);
     }
 
     const snap = this.state.getSnapshot();
@@ -537,6 +596,9 @@ export class GameEngine {
    * 启动独立隔离的 ENGINE_TEST 剧情引擎测试脚本（不污染正式章节解锁状态）。
    */
   public async startEngineTest(immediateText = false): Promise<void> {
+    await this.ensureTestSuiteLoaded('engine');
+    const entryNodeId = this.engineTestEntryNodeId ?? 'NODE_ENGINE_TEST_01';
+
     this.cancelScheduledAutoSave();
     this.closeObservation('scene_change');
     this.clearExplorationFeedback();
@@ -550,7 +612,7 @@ export class GameEngine {
     }
 
     this.characterManager.clearStage();
-    const entryNode = this.storyEngine.jumpToNode(ENGINE_TEST_ENTRY_NODE_ID, {
+    const entryNode = this.storyEngine.jumpToNode(entryNodeId, {
       restored: false,
       immediateText,
       source: 'system',
@@ -587,6 +649,7 @@ export class GameEngine {
    * 进入第04阶段独立 SCENE_TEST 测试场景（SCENE_TEST_01 ~ SCENE_TEST_05），绝不污染正式九章解锁进度。
    */
   public async enterSceneTest(sceneTestId: SceneTestId = 'SCENE_TEST_01', immediateText = true): Promise<void> {
+    await this.ensureTestSuiteLoaded('scene');
     const targetScene = this.sceneManager.getScene(sceneTestId);
     if (!targetScene || !targetScene.isSceneTest) return;
 
@@ -663,7 +726,8 @@ export class GameEngine {
     testId: CharacterTestId = 'CHARACTER_TEST_01',
     immediateText = true,
   ): Promise<void> {
-    const suite = CHARACTER_TEST_SUITES[testId];
+    await this.ensureTestSuiteLoaded('character');
+    const suite = this.characterTestSuitesCache?.[testId];
     if (!suite) return;
 
     this.cancelScheduledAutoSave();
@@ -729,7 +793,8 @@ export class GameEngine {
     testId: InteractionTestId = 'INTERACTION_TEST_01',
     immediateText = true,
   ): Promise<void> {
-    const suite = INTERACTION_TEST_SUITES[testId];
+    await this.ensureTestSuiteLoaded('interaction');
+    const suite = this.interactionTestSuitesCache?.[testId];
     if (!suite) return;
 
     this.cancelScheduledAutoSave();
@@ -811,7 +876,8 @@ export class GameEngine {
     testId: SystemTestId = 'SYSTEM_TEST_01',
     immediateText = true,
   ): Promise<void> {
-    const suite = SYSTEM_TEST_SUITES[testId];
+    await this.ensureTestSuiteLoaded('system');
+    const suite = this.systemTestSuitesCache?.[testId];
     if (!suite) return;
 
     this.cancelScheduledAutoSave();
@@ -1580,12 +1646,37 @@ export class GameEngine {
         return false;
       }
 
+      if (save.chapterId) {
+        await this.ensureChapterLoaded(save.chapterId);
+      }
+      if (save.currentNodeId && !this.storyEngine.getNode(save.currentNodeId)) {
+        if (save.currentNodeId.includes('ENGINE_TEST')) {
+          await this.ensureTestSuiteLoaded('engine');
+        } else if (save.currentNodeId.includes('SCENE_TEST')) {
+          await this.ensureTestSuiteLoaded('scene');
+        } else if (save.currentNodeId.includes('CHARACTER_TEST')) {
+          await this.ensureTestSuiteLoaded('character');
+        } else if (save.currentNodeId.includes('INTERACTION_TEST')) {
+          await this.ensureTestSuiteLoaded('interaction');
+        } else if (save.currentNodeId.includes('SYSTEM_TEST')) {
+          await this.ensureTestSuiteLoaded('system');
+        } else {
+          const allNodes = await loadAllChaptersNodes();
+          this.storyEngine.registerNodes(allNodes);
+        }
+      }
+      if (loadGen !== this.loadGeneration) {
+        return false;
+      }
+
       if (save.currentNodeId && !this.storyEngine.getNode(save.currentNodeId)) {
         const msg = `读取存档失败：存档节点 ${save.currentNodeId} 已失效或未注册`;
         this.state.update({ saveError: msg, storyError: msg });
         return false;
       }
 
+      this.characterManager.pruneUnusedAssetCache(12);
+      this.audioManager.pruneUnusedAssets(4);
       this.isRestoringFromSave = true;
       try {
         this.closeObservation('scene_change');
@@ -1926,9 +2017,28 @@ export class GameEngine {
         this.state.update({ audio });
       }),
 
-      // 逐字显示与自动播放实时同步（不触碰 Three.js 视口生命周期）
+      // 逐字显示状态隔离同步：仅在节点、播放状态、自动播放开关变更时更新全局 GameState；逐字符更新由 DialogueBox 局部订阅承接
       this.dialogueManager.subscribe((tick) => {
-        this.state.update({
+        const nodeId = tick.node?.nodeId ?? null;
+        const nodeChanged = nodeId !== this.lastSyncedDialogueNodeId;
+        const stateChanged =
+          nodeChanged ||
+          tick.playbackState !== this.lastSyncedPlaybackState ||
+          tick.autoPlayEnabled !== this.lastSyncedAutoPlay ||
+          tick.autoPlayPaused !== this.lastSyncedAutoPlayPaused ||
+          tick.autoPlayPauseReason !== this.lastSyncedAutoPlayReason;
+
+        if (!stateChanged) {
+          return;
+        }
+
+        this.lastSyncedDialogueNodeId = nodeId;
+        this.lastSyncedPlaybackState = tick.playbackState;
+        this.lastSyncedAutoPlay = tick.autoPlayEnabled;
+        this.lastSyncedAutoPlayPaused = tick.autoPlayPaused;
+        this.lastSyncedAutoPlayReason = tick.autoPlayPauseReason;
+
+        const patch: Partial<GameStateSnapshot> = {
           currentNode: tick.node,
           dialogueVisibleText: tick.visibleText,
           dialogueVisibleLength: tick.visibleLength,
@@ -1936,9 +2046,18 @@ export class GameEngine {
           dialogueAutoPlay: tick.autoPlayEnabled,
           dialogueAutoPlayPaused: tick.autoPlayPaused,
           dialogueAutoPlayPauseReason: tick.autoPlayPauseReason,
-          dialogueHistory: this.dialogueManager.getHistory(),
-          evaluatedChoices: this.storyEngine.getCurrentEvaluatedChoices(),
-        });
+        };
+
+        const history = this.dialogueManager.getHistory();
+        if (nodeChanged || history.length !== this.lastSyncedHistoryLen) {
+          this.lastSyncedHistoryLen = history.length;
+          patch.dialogueHistory = history;
+        }
+        if (nodeChanged) {
+          patch.evaluatedChoices = this.storyEngine.getCurrentEvaluatedChoices();
+        }
+
+        this.state.update(patch);
       }),
 
       // 转场视觉与输入保护同步
@@ -2359,6 +2478,10 @@ export class GameEngine {
           readArchives: this.archiveManager.getReadIds(),
           unreadArchiveCount: this.archiveManager.getUnreadCount(),
         });
+        const nextChapter = this.getNextChapter(chapterId);
+        if (nextChapter) {
+          void this.ensureChapterLoaded(nextChapter.chapterId);
+        }
         this.scheduleAutoSave(`完成章节 ${chapterId}`, { immediate: true });
       }),
 

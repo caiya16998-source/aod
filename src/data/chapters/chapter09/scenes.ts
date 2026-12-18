@@ -10,5 +10,6 @@ export const CHAPTER09_SCENE_IDS = {
 export const CHAPTER09_SHOT_IDS = {
   cryoMedium: 'SHOT_CH09_001',
   museumWide: 'SHOT_CH08_001',
+  pacificWide: 'SHOT_CH09_PACIFIC',
   ascentWide: 'SHOT_CH09_ASCENT',
 } as const;
