@@ -139,7 +139,7 @@ export function GameplayTopBar({ engine, state, onOpenDiting, onOpenProbe }: Gam
               ? { borderColor: 'var(--ark-border-accent)', color: 'var(--ark-accent-ice)' }
               : undefined
           }
-          title={state.isSceneTestMode ? '退出独立场景测试并返回第一章' : '运行独立 SCENE_TEST 3D场景与镜头测试套件'}
+          title={state.isSceneTestMode ? '退出独立场景测试并返回第一章' : '运行独立 SCENE_TEST 空间场景与镜头测试套件'}
         >
           <Box className="h-3.5 w-3.5" style={{ color: 'var(--ark-accent-ice)' }} />
           <span className="hidden lg:inline">{state.isSceneTestMode ? '退出场景测试' : '场景测试'}</span>

@@ -60,7 +60,7 @@ export function HoloArchiveViewer({ entry, unlocked, engine, onClose }: HoloArch
                   visual?.expectedPath ||
                   (entry.category === 'character' && entry.relatedCharacterIds?.[0]
                     ? `/assets/portraits/${entry.relatedCharacterIds[0]}/${entry.relatedCharacterIds[0]}_avatar.webp`
-                    : '/assets/scenes/ch01/SC_HOSPITAL_01.jpeg')
+                    : '/assets/scenes/ch01/SC_HOSPITAL_01.webp')
                 }
                 alt={entry.title}
                 referrerPolicy="no-referrer"

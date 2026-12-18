@@ -26,7 +26,7 @@ export const SCREEN_ROUTES: Record<ScreenRouteId, ScreenRouteMeta> = {
   gameplay: {
     id: 'gameplay',
     label: '剧情视口',
-    description: '3D 场景视口、2D 人物立绘层、热点与对话框预留框架',
+    description: '高清图片场景视口、2D 人物立绘层、热点与对话框框架',
   },
   archive: {
     id: 'archive',

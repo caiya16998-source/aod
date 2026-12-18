@@ -5,7 +5,6 @@ import type { GameEngine } from '../../game/core/GameEngine';
 import type { GameStateSnapshot } from '../../game/core/GameState';
 import type { SaveData } from '../../game/storage/StorageTypes';
 import { GameViewport } from '../GameViewport/GameViewport';
-import { StatusIndicator } from '../Hologram';
 
 interface MainMenuProps {
   engine: GameEngine;
@@ -144,7 +143,6 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <StatusIndicator status="missing" label="主视觉背景占位运行中" compact />
             {state.audio.autoplayBlocked && (
               <button
                 type="button"
@@ -268,7 +266,7 @@ export function MainMenu({ engine, state, onOpenDiting }: MainMenuProps) {
           <span>{GAME_CONFIG.stageLabel}</span>
           <span>
             {state.initialized
-              ? `系统已就绪 · 9 章已注册 · ${state.diagnostics.webglSupported ? 'Three.js 3D 视口在线' : '2D 降级模式'}`
+              ? '系统已就绪 · 9 章正式剧情与高清视口在线'
               : '系统初始化中'}
           </span>
         </footer>

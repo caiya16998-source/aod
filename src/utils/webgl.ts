@@ -1,5 +1,3 @@
-import * as THREE from 'three';
-
 export interface WebGLCapabilityReport {
   supported: boolean;
   isSoftwareGl: boolean;
@@ -9,8 +7,7 @@ export interface WebGLCapabilityReport {
 let cachedCapability: WebGLCapabilityReport | null = null;
 
 /**
- * 检测浏览器 WebGL2 能力与软件渲染器（SwiftShader/llvmpipe/WARP 等）。
- * 仅用于渲染开销调节（像素比、抗锯齿、阴影、帧步进），不改变场景逻辑。
+ * 轻量浏览器图形环境探针（保留用于诊断信息与动效降级判断，零外部依赖）。
  */
 export function detectWebGLCapability(): WebGLCapabilityReport {
   if (cachedCapability) {
@@ -21,7 +18,7 @@ export function detectWebGLCapability(): WebGLCapabilityReport {
     cachedCapability = {
       supported: false,
       isSoftwareGl: true,
-      rendererLabel: 'unavailable',
+      rendererLabel: 'headless',
     };
     return cachedCapability;
   }
@@ -33,7 +30,7 @@ export function detectWebGLCapability(): WebGLCapabilityReport {
       cachedCapability = {
         supported: false,
         isSoftwareGl: true,
-        rendererLabel: 'no-webgl',
+        rendererLabel: '2d-image-stage',
       };
       return cachedCapability;
     }
@@ -54,37 +51,8 @@ export function detectWebGLCapability(): WebGLCapabilityReport {
     cachedCapability = {
       supported: false,
       isSoftwareGl: true,
-      rendererLabel: 'probe-failed',
+      rendererLabel: '2d-image-stage',
     };
     return cachedCapability;
   }
-}
-
-/**
- * 递归释放 Three.js 对象树中的几何体、材质与纹理资源，防止场景切换内存泄漏。
- */
-export function disposeObject3D(root: THREE.Object3D): void {
-  root.traverse((node) => {
-    const mesh = node as THREE.Mesh;
-    if (mesh.geometry && typeof mesh.geometry.dispose === 'function') {
-      mesh.geometry.dispose();
-    }
-    if (mesh.material) {
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const mat of materials) {
-        disposeMaterial(mat);
-      }
-    }
-  });
-}
-
-function disposeMaterial(material: THREE.Material): void {
-  const matRecord = material as unknown as Record<string, unknown>;
-  for (const key of Object.keys(matRecord)) {
-    const value = matRecord[key];
-    if (value && typeof value === 'object' && 'isTexture' in value) {
-      (value as THREE.Texture).dispose();
-    }
-  }
-  material.dispose();
 }

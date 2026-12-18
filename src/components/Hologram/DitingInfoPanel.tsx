@@ -94,9 +94,13 @@ export function DitingInfoPanel({ open, engine, state, onClose }: DitingInfoPane
         <div>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tabular">
             <span style={{ color: 'var(--ark-text-secondary)' }}>
-              已注册 {state.diagnostics.resourceSummary.total} 项 · 占位降级 {state.diagnostics.resourceSummary.missing} 项
+              已注册 {state.diagnostics.resourceSummary.total} 项 · 已载入 {state.diagnostics.resourceSummary.loaded} 项 · 音频预留 {state.diagnostics.resourceSummary.missing} 项
             </span>
-            <StatusIndicator status="missing" label="第02阶段暂未导入正式美术资产" compact />
+            <StatusIndicator
+              status="normal"
+              label={`正式视觉与音乐已载入 (${state.diagnostics.resourceSummary.loaded} 项)`}
+              compact
+            />
           </div>
           <div
             className="max-h-72 divide-y overflow-y-auto pr-1"
@@ -141,11 +145,7 @@ export function DitingInfoPanel({ open, engine, state, onClose }: DitingInfoPane
           <div className="ark-panel p-3.5">
             <dt style={{ color: 'var(--ark-text-muted)' }}>渲染管线</dt>
             <dd className="mt-1 font-mono-tabular text-sm" style={{ color: 'var(--ark-text-primary)' }}>
-              {state.diagnostics.webglSupported
-                ? state.diagnostics.isSoftwareGl
-                  ? 'Three.js · 软件兼容模式'
-                  : 'Three.js · WebGL2 硬件加速'
-                : '2D 安全降级'}
+              高清 WebP 图片场景 + 电影镜头引擎
             </dd>
             <dd className="mt-1 truncate font-mono-tabular" style={{ color: 'var(--ark-text-secondary)' }}>
               当前镜头：{state.currentShotId || '--'}

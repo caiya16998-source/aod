@@ -65,9 +65,6 @@ export function ChapterSelect({ engine, state }: ChapterSelectProps) {
           const progress = engine.getChapterProgressStatus(chapter.chapterId);
           const progressMeta = PROGRESS_META[progress];
           const firstScene = engine.sceneManager.getScene(chapter.firstSceneId);
-          const bgResource = firstScene
-            ? engine.resourceManager.resolveOrPlaceholder(firstScene.backgroundAsset)
-            : null;
           const moodGradient = MOOD_GRADIENTS[firstScene?.lightingMood ?? 'abyss_blue'];
           const isCurrent = chapter.chapterId === state.currentChapterId && progress === 'in_progress';
           const isLocked = progress === 'locked';
@@ -114,7 +111,7 @@ export function ChapterSelect({ engine, state }: ChapterSelectProps) {
                     {firstScene?.sceneName ?? '场景预览占位'}
                   </p>
                   <p className="mt-1 text-[10px] font-mono-tabular" style={{ color: 'var(--ark-text-muted)' }}>
-                    {firstScene?.imagePath ? '正式高清场景图已载入' : '统一场景占位 · 正式美术待接入'}
+                    {firstScene?.imagePath ? '高清场景图已载入' : '场景预览'}
                   </p>
                 </div>
 

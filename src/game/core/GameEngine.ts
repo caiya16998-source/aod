@@ -95,6 +95,7 @@ export class GameEngine {
   private unsubscribers: Array<() => void> = [];
   private browserLifecycleCleanup: Array<() => void> = [];
   private playTimeInterval: ReturnType<typeof setInterval> | null = null;
+  private internalPlayTimeSeconds = 0;
   private autoSavedCheckpointNodes = new Set<string>();
   private feedbackSequence = 1;
 
@@ -217,9 +218,9 @@ export class GameEngine {
       },
       {
         id: 'scene',
-        name: '3D 场景与电影化镜头系统',
+        name: '高清场景与电影化镜头系统',
         ready: true,
-        detail: `${this.sceneManager.listScenes().length} 个场景（含 SCENE_TEST / SYSTEM_TEST）· ${PART1_SHOTS.length + SCENE_TEST_SHOTS.length + SYSTEM_TEST_SHOTS.length} 个分镜 · 单一 Renderer`,
+        detail: `${this.sceneManager.listScenes().length} 个场景（27 正式高清 WebP + 测试场景）· ${PART1_SHOTS.length + SCENE_TEST_SHOTS.length + SYSTEM_TEST_SHOTS.length} 个分镜`,
       },
       {
         id: 'character',
@@ -237,7 +238,7 @@ export class GameEngine {
         id: 'resource',
         name: '统一资源注册系统',
         ready: resSummary.total > 0,
-        detail: `清单 ${resSummary.total} 项 · 待制作占位 ${resSummary.missing} 项（安全降级生效）`,
+        detail: `清单 ${resSummary.total} 项 · 已载入 ${resSummary.loaded} 项 · 音频预留 ${resSummary.missing} 项`,
       },
       {
         id: 'audio',
@@ -324,7 +325,10 @@ export class GameEngine {
       this.dialogueManager.resumeTyping();
       this.syncSceneAudio(this.sceneManager.getCurrentScene(), true);
     }
-    this.state.update({ activeScreen: screen });
+    this.state.update({
+      activeScreen: screen,
+      playTimeSeconds: this.internalPlayTimeSeconds,
+    });
   }
 
   public async unlockAudio(): Promise<boolean> {
@@ -1670,6 +1674,7 @@ export class GameEngine {
           unreadArchiveCount: this.archiveManager.getUnreadCount(),
           flags: save.flags,
           playTimeSeconds: save.playTime,
+          ...(this.syncInternalPlayTime(save.playTime)),
           isEngineTestMode: Boolean(targetNode?.isEngineTest),
           isSceneTestMode: Boolean(targetNode?.isSceneTest),
           activeSceneTestId: targetNode?.isSceneTest ? save.sceneId : null,
@@ -1975,6 +1980,12 @@ export class GameEngine {
           void this.characterManager.preloadForNodes(upcoming).then(() => {
             this.syncLifecycleDiagnostics();
           });
+          const upcomingSceneIds = Array.from(
+            new Set(upcoming.map((n) => n.sceneId).filter((id): id is string => Boolean(id))),
+          );
+          if (upcomingSceneIds.length > 0) {
+            this.sceneManager.preloadScenesForIds(upcomingSceneIds);
+          }
         }
       }),
 
@@ -2570,7 +2581,7 @@ export class GameEngine {
       archiveUnlockRecords: this.archiveManager.exportUnlockRecords(),
       dialogueHistory: this.dialogueManager.getHistory(),
       flags: { ...snap.flags },
-      playTime: snap.playTimeSeconds,
+      playTime: this.internalPlayTimeSeconds,
       saveTimestamp: Date.now(),
     };
 
@@ -2643,6 +2654,7 @@ export class GameEngine {
       hoveredHotspotId: this.hotspotManager.getHoveredHotspotId(),
       firstPersonCamera: this.cameraManager.getFirstPersonState(),
       isCameraAnimating: this.cameraManager.isAnimating(),
+      playTimeSeconds: this.internalPlayTimeSeconds,
       diagnostics: {
         ...snap.diagnostics,
         activeSceneId: lifecycle.activeSceneId ?? snap.diagnostics.activeSceneId,
@@ -2657,12 +2669,16 @@ export class GameEngine {
     });
   }
 
+  private syncInternalPlayTime(seconds: number): Record<string, never> {
+    this.internalPlayTimeSeconds = Math.max(0, seconds);
+    return {};
+  }
+
   private startPlayTimeClock(): void {
     if (this.playTimeInterval !== null || typeof window === 'undefined') return;
     this.playTimeInterval = globalThis.setInterval(() => {
-      const snap = this.state.getSnapshot();
-      if (snap.activeScreen === 'gameplay') {
-        this.state.update({ playTimeSeconds: snap.playTimeSeconds + 1 });
+      if (this.state.getSnapshot().activeScreen === 'gameplay') {
+        this.internalPlayTimeSeconds += 1;
       }
     }, 1000);
   }

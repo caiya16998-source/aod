@@ -154,6 +154,14 @@ export function ObservationPanel({ engine, state }: ObservationPanelProps) {
                 draggable={false}
                 className="max-h-52 w-auto object-contain select-none"
               />
+            ) : sceneInfo?.imagePath ? (
+              <img
+                src={sceneInfo.imagePath}
+                alt={objectName}
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="max-h-52 w-auto object-contain select-none"
+              />
             ) : (
               <div className="space-y-1.5">
                 <div className="text-[11px] font-mono-tabular" style={{ color: 'var(--ark-accent-ice)' }}>
@@ -163,7 +171,7 @@ export function ObservationPanel({ engine, state }: ObservationPanelProps) {
                   {detail?.imageCaption ?? visual?.placeholderLabel ?? `${objectName} · 场景观察视口参考`}
                 </p>
                 <p className="text-[11px]" style={{ color: 'var(--ark-text-muted)' }}>
-                  当前实时 3D 舞台视角已同步对准目标区域（图像参考槽位保留兼容）
+                  当前观察视口已聚焦目标区域
                 </p>
               </div>
             )}

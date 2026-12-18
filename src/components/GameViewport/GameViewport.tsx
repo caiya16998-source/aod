@@ -115,7 +115,7 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
       {(mode === 'backdrop' || currentScene?.imagePath) && (
         <div className="absolute inset-0 z-0 overflow-hidden">
           <img
-            src={mode === 'backdrop' ? '/assets/aistudio/Gemini_Generated_Image__1__14469762.jpeg' : currentScene?.imagePath}
+            src={mode === 'backdrop' ? '/assets/scenes/ch09/SC_MAIN_MENU_BG.webp' : currentScene?.imagePath}
             alt={mode === 'backdrop' ? '深空轨域·黑色十字架母舰主视觉背景' : (currentScene?.sceneName ?? '场景背景')}
             className="h-full w-full object-cover transition-transform duration-1000"
             style={{
@@ -125,7 +125,7 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
         </div>
       )}
 
-      {/* 独立 Three.js WebGL 挂载容器，仅在实际游戏玩法模式且当前场景没有高清图片背景时挂载 */}
+      {/* 空间测试视口容器：仅在无正式高清图片底图的独立测试场景（如 SCENE_TEST / SYSTEM_TEST）时激活 */}
       {mode === 'gameplay' && !currentScene?.imagePath && (
         <div
           ref={mountRef}
@@ -135,25 +135,33 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
           onPointerLeave={() => {
             draggingRef.current.active = false;
           }}
-          className={`relative z-10 h-full w-full ${state.firstPersonCamera.active ? 'cursor-grab active:cursor-grabbing' : ''}`}
-          aria-label="3D 场景视口"
-        />
-      )}
-
-      {/* WebGL 不可用时的安全降级背景 */}
-      {!state.diagnostics.webglSupported && (
-        <div
-          className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
+          className={`relative z-10 flex h-full w-full items-center justify-center overflow-hidden ${state.firstPersonCamera.active ? 'cursor-grab active:cursor-grabbing' : ''}`}
           style={{
             background:
-              'radial-gradient(circle at 60% 42%, rgba(56, 189, 248, 0.12), rgba(6, 9, 15, 0.98) 65%)',
+              'radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.14), rgba(6, 9, 15, 0.98) 72%)',
           }}
+          aria-label="空间测试场景视口"
         >
-          <p className="text-sm font-medium" style={{ color: 'var(--ark-text-primary)' }}>
-            {scene3DPlaceholder?.placeholderLabel ?? currentScene?.sceneName ?? '3D 场景占位视口'}
-          </p>
-          <div className="mt-2">
-            <StatusIndicator status="warning" label="当前环境未启用 WebGL · 已启用静态降级视图" compact />
+          <div
+            className="pointer-events-none flex flex-col items-center gap-2 text-center transition-transform duration-150"
+            style={{
+              transform: state.firstPersonCamera.active
+                ? `translate(${Math.round(-state.firstPersonCamera.yawDeg * 2.4)}px, ${Math.round(state.firstPersonCamera.pitchDeg * 1.8)}px)`
+                : undefined,
+            }}
+          >
+            <div
+              className="h-24 w-24 border border-sky-400/35 rotate-45 flex items-center justify-center"
+              style={{ boxShadow: '0 0 40px rgba(56, 189, 248, 0.12)' }}
+            >
+              <div className="h-12 w-12 border border-sky-300/45" />
+            </div>
+            <p className="mt-4 text-xs font-mono-tabular tracking-widest" style={{ color: 'var(--ark-accent-ice)' }}>
+              {currentScene?.sceneId ?? 'SPATIAL_TEST_STAGE'}
+            </p>
+            <p className="text-sm font-medium" style={{ color: 'var(--ark-text-primary)' }}>
+              {currentScene?.sceneName ?? '空间测试参考舞台'}
+            </p>
           </div>
         </div>
       )}
@@ -697,7 +705,7 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tabular">
                   <span style={{ color: 'var(--ark-accent-ice)' }}>
-                    SCENE_TEST · 独立 3D 场景与镜头验证（单 Renderer: {state.diagnostics.rendererCreationCount}）
+                    SCENE_TEST · 独立空间场景与镜头验证（视口实例: {state.diagnostics.rendererCreationCount}）
                   </span>
                   <button
                     type="button"
@@ -807,6 +815,7 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
                 )}
               </div>
             ) : (
+              !currentScene?.imagePath &&
               scene3DPlaceholder &&
               !scene3DPlaceholder.available && (
                 <div
@@ -817,9 +826,9 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
                   }}
                 >
                   <div className="flex items-center gap-2 text-[11px] font-mono-tabular">
-                    <StatusIndicator status="missing" label="3D 占位参考台" compact />
+                    <StatusIndicator status="missing" label="测试空间视口" compact />
                     <span className="truncate" style={{ color: 'var(--ark-text-muted)' }}>
-                      {currentScene?.scene3DAsset}
+                      {currentScene?.sceneId}
                     </span>
                   </div>
                 </div>

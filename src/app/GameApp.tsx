@@ -1,20 +1,36 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import type { ScreenRouteId } from './routes/screenRoutes';
-import { ArchivePanel } from '../components/Archive/ArchivePanel';
-import { ChapterSelect } from '../components/ChapterSelect/ChapterSelect';
 import { CharacterPortraitLayer } from '../components/CharacterPortrait/CharacterPortraitLayer';
 import { DialogueBox } from '../components/DialogueBox/DialogueBox';
-import { DialogueLogModal } from '../components/DialogueBox/DialogueLogModal';
 import { HotspotOverlay } from '../components/Exploration/HotspotOverlay';
 import { GameplayBottomBar } from '../components/GameViewport/GameplayBottomBar';
 import { GameplayTopBar } from '../components/GameViewport/GameplayTopBar';
 import { GameViewport } from '../components/GameViewport/GameViewport';
-import { DitingInfoPanel, ProbeEarthPanel } from '../components/Hologram';
 import { MainMenu } from '../components/MainMenu/MainMenu';
-import { SaveLoadPanel } from '../components/SaveLoad/SaveLoadPanel';
-import { SettingsPanel } from '../components/Settings/SettingsPanel';
 import { GAME_CONFIG } from '../game/core/GameConfig';
 import { useGameEngine } from '../hooks/useGameEngine';
+
+const ArchivePanel = lazy(() =>
+  import('../components/Archive/ArchivePanel').then((m) => ({ default: m.ArchivePanel })),
+);
+const ChapterSelect = lazy(() =>
+  import('../components/ChapterSelect/ChapterSelect').then((m) => ({ default: m.ChapterSelect })),
+);
+const SaveLoadPanel = lazy(() =>
+  import('../components/SaveLoad/SaveLoadPanel').then((m) => ({ default: m.SaveLoadPanel })),
+);
+const SettingsPanel = lazy(() =>
+  import('../components/Settings/SettingsPanel').then((m) => ({ default: m.SettingsPanel })),
+);
+const DialogueLogModal = lazy(() =>
+  import('../components/DialogueBox/DialogueLogModal').then((m) => ({ default: m.DialogueLogModal })),
+);
+const DitingInfoPanel = lazy(() =>
+  import('../components/Hologram/DitingInfoPanel').then((m) => ({ default: m.DitingInfoPanel })),
+);
+const ProbeEarthPanel = lazy(() =>
+  import('../components/Hologram/ProbeEarthPanel').then((m) => ({ default: m.ProbeEarthPanel })),
+);
 
 const SECONDARY_NAV_LINKS: Array<{ id: ScreenRouteId; label: string }> = [
   { id: 'main-menu', label: '主菜单' },
@@ -105,10 +121,21 @@ export function GameApp() {
             onOpenDiting={() => setDitingOpen(true)}
           />
         )}
-        {state.activeScreen === 'chapter-select' && <ChapterSelect engine={engine} state={state} />}
-        {state.activeScreen === 'archive' && <ArchivePanel engine={engine} state={state} />}
-        {state.activeScreen === 'save-load' && <SaveLoadPanel engine={engine} state={state} />}
-        {state.activeScreen === 'settings' && <SettingsPanel engine={engine} state={state} />}
+
+        {!isMainMenu && !isGameplay && (
+          <Suspense
+            fallback={
+              <div className="flex flex-1 items-center justify-center p-12 text-xs font-mono-tabular" style={{ color: 'var(--ark-text-muted)' }}>
+                正在载入界面模块...
+              </div>
+            }
+          >
+            {state.activeScreen === 'chapter-select' && <ChapterSelect engine={engine} state={state} />}
+            {state.activeScreen === 'archive' && <ArchivePanel engine={engine} state={state} />}
+            {state.activeScreen === 'save-load' && <SaveLoadPanel engine={engine} state={state} />}
+            {state.activeScreen === 'settings' && <SettingsPanel engine={engine} state={state} />}
+          </Suspense>
+        )}
 
         {isGameplay && (
           <div
@@ -127,7 +154,7 @@ export function GameApp() {
                 boxShadow: 'var(--ark-shadow-panel)',
               }}
             >
-              {/* 1. 主场景 3D 视口区域 */}
+              {/* 1. 主场景高清图片视口区域 */}
               <GameViewport engine={engine} state={state} mode="gameplay" />
 
               {/* 2. 顶部低存在感信息栏 */}
@@ -138,7 +165,7 @@ export function GameApp() {
                 onOpenProbe={() => setProbeOpen(true)}
               />
 
-              {/* 3. 2D 人物立绘区域（左/中/右/自定义多人物舞台，z-10 严禁侵入 Three.js 视口） */}
+              {/* 3. 2D 人物立绘区域 */}
               <CharacterPortraitLayer
                 engine={engine}
                 portraits={state.activePortraits}
@@ -148,7 +175,7 @@ export function GameApp() {
               {/* 4. 场景探索热点区域 */}
               <HotspotOverlay engine={engine} state={state} />
 
-              {/* 5. 电影化对话框区域（角色台词 / 旁白 / 选项） */}
+              {/* 5. 电影化对话框区域 */}
               <DialogueBox
                 engine={engine}
                 state={state}
@@ -166,22 +193,30 @@ export function GameApp() {
         )}
       </main>
 
-      {/* 可复用全息终端与对话回看弹窗 */}
-      <DialogueLogModal
-        open={logOpen}
-        entries={state.dialogueHistory}
-        onClose={() => setLogOpen(false)}
-      />
-      <DitingInfoPanel
-        open={ditingOpen}
-        engine={engine}
-        state={state}
-        onClose={() => setDitingOpen(false)}
-      />
-      <ProbeEarthPanel
-        open={probeOpen}
-        onClose={() => setProbeOpen(false)}
-      />
+      {/* 按需懒加载全息终端与对话回看弹窗 */}
+      <Suspense fallback={null}>
+        {logOpen && (
+          <DialogueLogModal
+            open={logOpen}
+            entries={state.dialogueHistory}
+            onClose={() => setLogOpen(false)}
+          />
+        )}
+        {ditingOpen && (
+          <DitingInfoPanel
+            open={ditingOpen}
+            engine={engine}
+            state={state}
+            onClose={() => setDitingOpen(false)}
+          />
+        )}
+        {probeOpen && (
+          <ProbeEarthPanel
+            open={probeOpen}
+            onClose={() => setProbeOpen(false)}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

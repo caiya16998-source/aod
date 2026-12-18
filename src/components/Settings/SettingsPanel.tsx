@@ -258,7 +258,7 @@ export function SettingsPanel({ engine, state }: SettingsPanelProps) {
           <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
             <div>
               <span className="block text-xs" style={{ color: 'var(--ark-text-secondary)' }}>
-                3D 渲染画质等级
+                画面渲染品质等级
               </span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {qualityOptions.map((opt) => {
