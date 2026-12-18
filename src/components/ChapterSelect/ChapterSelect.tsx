@@ -80,22 +80,33 @@ export function ChapterSelect({ engine, state }: ChapterSelectProps) {
                 borderColor: isCurrent ? 'var(--ark-border-accent)' : 'var(--ark-border-hairline)',
               }}
             >
-              {/* 统一 16:9 场景预览占位区域 */}
+              {/* 16:9 场景预览区域 */}
               <div
-                className="relative flex aspect-video w-full flex-col justify-between p-4"
+                className="relative flex aspect-video w-full flex-col justify-between p-4 overflow-hidden"
                 style={{
                   background: moodGradient,
                   borderBottom: '1px solid var(--ark-border-hairline)',
                 }}
               >
-                <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
+                {firstScene?.imagePath && (
+                  <div className="absolute inset-0 z-0 overflow-hidden">
+                    <img
+                      src={firstScene.imagePath}
+                      alt={firstScene.sceneName}
+                      className="h-full w-full object-cover opacity-80 transition-transform duration-500 hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#06090f] via-[#06090f]/50 to-transparent" />
+                  </div>
+                )}
+
+                <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
                   <span style={{ color: 'var(--ark-text-secondary)' }}>
                     {String(chapter.chapterNumber).padStart(2, '0')} · {chapter.chapterId}
                   </span>
                   <StatusIndicator status={progressMeta.kind} label={progressMeta.label} compact />
                 </div>
 
-                <div className="my-auto text-center">
+                <div className="relative z-10 my-auto text-center">
                   <p className="text-[11px] font-mono-tabular" style={{ color: 'var(--ark-accent-ice)' }}>
                     {firstScene?.sceneId ?? chapter.firstSceneId}
                   </p>
@@ -103,11 +114,11 @@ export function ChapterSelect({ engine, state }: ChapterSelectProps) {
                     {firstScene?.sceneName ?? '场景预览占位'}
                   </p>
                   <p className="mt-1 text-[10px] font-mono-tabular" style={{ color: 'var(--ark-text-muted)' }}>
-                    {bgResource?.available ? '正式场景预览图已载入' : '统一场景占位 · 正式美术待接入'}
+                    {firstScene?.imagePath ? '正式高清场景图已载入' : '统一场景占位 · 正式美术待接入'}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between text-[10px] font-mono-tabular" style={{ color: 'var(--ark-text-muted)' }}>
+                <div className="relative z-10 flex items-center justify-between text-[10px] font-mono-tabular" style={{ color: 'var(--ark-text-muted)' }}>
                   <span>视角：{chapter.povCharacterId}</span>
                   <span>{chapter.povMode === 'first_person' ? '第一人称 POV' : `场景 ${chapter.sceneIds.length}`}</span>
                 </div>

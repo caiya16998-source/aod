@@ -47,22 +47,27 @@ export function HoloArchiveViewer({ entry, unlocked, engine, onClose }: HoloArch
       <div className="space-y-4">
         {/* 统一影像/立绘预览区 */}
         <div
-          className="flex min-h-[200px] w-full flex-col items-center justify-center p-5 text-center"
+          className="flex min-h-[200px] w-full flex-col items-center justify-center p-5 text-center overflow-hidden relative"
           style={{
             backgroundColor: 'var(--ark-bg-obsidian)',
             border: '1px solid var(--ark-border-hairline)',
           }}
         >
-          {unlocked && visual?.available && visual.expectedPath ? (
-            <div className="flex flex-col items-center gap-3">
+          {unlocked ? (
+            <div className="flex flex-col items-center gap-3 relative z-10 py-2">
               <img
-                src={visual.expectedPath}
+                src={
+                  visual?.expectedPath ||
+                  (entry.category === 'character' && entry.relatedCharacterIds?.[0]
+                    ? `/assets/portraits/${entry.relatedCharacterIds[0]}/${entry.relatedCharacterIds[0]}_avatar.webp`
+                    : '/assets/scenes/ch01/SC_HOSPITAL_01.jpeg')
+                }
                 alt={entry.title}
                 referrerPolicy="no-referrer"
                 draggable={false}
-                className="max-h-60 w-auto object-contain select-none"
+                className="max-h-60 w-auto object-contain select-none shadow-xl"
               />
-              <StatusIndicator status="normal" label="正式视觉资源已载入" compact />
+              <StatusIndicator status="normal" label="正式高清视觉资源已载入" compact />
             </div>
           ) : (
             <>
@@ -73,16 +78,10 @@ export function HoloArchiveViewer({ entry, unlocked, engine, onClose }: HoloArch
                 {visual ? visual.resourceId : `${entry.archiveId} · 影像参考位`}
               </span>
               <p className="mt-2 text-sm font-medium" style={{ color: 'var(--ark-text-primary)' }}>
-                {unlocked
-                  ? visual?.placeholderLabel ?? `${entry.title} · 全息影像占位`
-                  : '资料尚未解锁，影像通道保持静默'}
+                资料尚未解锁，影像通道保持静默
               </p>
               <div className="mt-3">
-                <StatusIndicator
-                  status={visual?.available ? 'normal' : 'missing'}
-                  label={visual?.available ? '正式视觉资源已载入' : '立绘/场景图像占位兼容中'}
-                  compact
-                />
+                <StatusIndicator status="unavailable" label="档案加密中" compact />
               </div>
             </>
           )}

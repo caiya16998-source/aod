@@ -111,12 +111,12 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
 
   return (
     <div className="relative h-full w-full overflow-hidden" style={{ backgroundColor: 'var(--ark-bg-abyss)' }}>
-      {/* 若当前场景配有正式高清图片路径 (imagePath)，优先以电影级背景图片展示 */}
-      {currentScene?.imagePath && (
+      {/* 若当前场景配有正式高清图片路径 (imagePath) 或处于主菜单 backdrop 模式，优先以电影级背景图片展示 */}
+      {(mode === 'backdrop' || currentScene?.imagePath) && (
         <div className="absolute inset-0 z-0 overflow-hidden">
           <img
-            src={currentScene.imagePath}
-            alt={currentScene.sceneName}
+            src={mode === 'backdrop' ? '/assets/aistudio/Gemini_Generated_Image__1__14469762.jpeg' : currentScene?.imagePath}
+            alt={mode === 'backdrop' ? '深空轨域·黑色十字架母舰主视觉背景' : (currentScene?.sceneName ?? '场景背景')}
             className="h-full w-full object-cover transition-transform duration-1000"
             style={{
               transform: state.isCameraAnimating ? 'scale(1.04)' : 'scale(1.0)',
@@ -125,19 +125,20 @@ export function GameViewport({ engine, state, mode = 'gameplay' }: GameViewportP
         </div>
       )}
 
-      {/* 独立 Three.js WebGL 挂载容器，保持单一渲染器生命周期 */}
-      <div
-        ref={mountRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerLeave={() => {
-          draggingRef.current.active = false;
-        }}
-        className={`relative z-10 h-full w-full ${state.firstPersonCamera.active ? 'cursor-grab active:cursor-grabbing' : ''}`}
-        style={{ opacity: currentScene?.imagePath ? 0.42 : 1.0 }}
-        aria-label="3D 场景视口"
-      />
+      {/* 独立 Three.js WebGL 挂载容器，仅在实际游戏玩法模式且当前场景没有高清图片背景时挂载 */}
+      {mode === 'gameplay' && !currentScene?.imagePath && (
+        <div
+          ref={mountRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerLeave={() => {
+            draggingRef.current.active = false;
+          }}
+          className={`relative z-10 h-full w-full ${state.firstPersonCamera.active ? 'cursor-grab active:cursor-grabbing' : ''}`}
+          aria-label="3D 场景视口"
+        />
+      )}
 
       {/* WebGL 不可用时的安全降级背景 */}
       {!state.diagnostics.webglSupported && (

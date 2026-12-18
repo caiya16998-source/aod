@@ -47,9 +47,9 @@ export function computeResponsivePortraitLayout(
       viewportWidth: w,
       viewportHeight: h,
       breakpoint: 'mobile',
-      stageScale: 0.72,
-      maxCardWidthPx: Math.min(136, Math.round(w * 0.34)),
-      bottomClearancePx: 196,
+      stageScale: 0.9,
+      maxCardWidthPx: Math.min(180, Math.round(w * 0.46)),
+      bottomClearancePx: 170,
       slotPercents: { left: 22, center: 50, right: 78 },
     };
   }
@@ -58,9 +58,9 @@ export function computeResponsivePortraitLayout(
       viewportWidth: w,
       viewportHeight: h,
       breakpoint: 'tablet',
-      stageScale: 0.86,
-      maxCardWidthPx: 184,
-      bottomClearancePx: 204,
+      stageScale: 1.05,
+      maxCardWidthPx: 250,
+      bottomClearancePx: 180,
       slotPercents: { left: 21, center: 50, right: 79 },
     };
   }
@@ -69,9 +69,9 @@ export function computeResponsivePortraitLayout(
       viewportWidth: w,
       viewportHeight: h,
       breakpoint: 'desktop_hd',
-      stageScale: 0.94,
-      maxCardWidthPx: 228,
-      bottomClearancePx: 208,
+      stageScale: 1.15,
+      maxCardWidthPx: 320,
+      bottomClearancePx: 190,
       slotPercents: { left: 20, center: 50, right: 80 },
     };
   }
@@ -79,9 +79,9 @@ export function computeResponsivePortraitLayout(
     viewportWidth: w,
     viewportHeight: h,
     breakpoint: 'desktop_fhd',
-    stageScale: 1,
-    maxCardWidthPx: 256,
-    bottomClearancePx: 212,
+    stageScale: 1.25,
+    maxCardWidthPx: 380,
+    bottomClearancePx: 200,
     slotPercents: { left: 20, center: 50, right: 80 },
   };
 }
